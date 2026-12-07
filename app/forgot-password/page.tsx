@@ -142,13 +142,13 @@ export default function ForgotPasswordPage() {
             <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4">
               <p className="text-sm font-medium text-[var(--portal-fg)]">New to Pivota?</p>
               <p className="mt-2 text-sm leading-6 text-[var(--portal-fg-muted)]">
-                Create a new developer account if you have not completed onboarding yet.
+                Create a new developer account if you do not have one yet.
               </p>
               <Link
-                href="/onboarding"
+                href="/signup"
                 className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-[var(--portal-accent)] hover:text-[var(--portal-accent-strong)]"
               >
-                <span>Start onboarding</span>
+                <span>Create developer account</span>
                 <ExternalLink className="h-4 w-4" />
               </Link>
             </div>
