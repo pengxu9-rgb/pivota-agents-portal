@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { BookOpen, Braces, Cable, ExternalLink, FileCode2, Globe2, KeyRound, Package, RefreshCw, Webhook } from 'lucide-react';
+import { BookOpen, Braces, Cable, ExternalLink, FileCode2, FlaskConical, Globe2, KeyRound, Package, RefreshCw, Webhook } from 'lucide-react';
 import CodePanel from '@/components/portal/CodePanel';
 import ConsoleTabs from '@/components/portal/ConsoleTabs';
 import EmptyState from '@/components/portal/EmptyState';
@@ -39,7 +39,53 @@ const REST_EXAMPLES = {
   webhookVerification: `import crypto from 'crypto';\n\nexport function verifyPivotaSignature({ rawBody, timestamp, signature, secret }) {\n  const payload = \`${'${timestamp}.${rawBody}'}\`;\n  const digest = crypto\n    .createHmac('sha256', secret)\n    .update(payload, 'utf8')\n    .digest('hex');\n\n  return signature === \`v1=\${digest}\`;\n}`,
 };
 
-const VALID_TABS = new Set(['quickstart', 'sdk', 'api', 'mcp', 'reference', 'standards']);
+/**
+ * Partner sandbox: a separate deployment with a copy of the catalog, where purchases are simulated
+ * through our payment partner's sandbox. Every fact on the Sandbox tab was checked against the live
+ * sandbox. Do not name the payment partner on this page, and keep test card numbers out of this
+ * public repo: partners get them in the guide Pivota sends.
+ */
+const SANDBOX_MCP_URL = 'https://sandbox.mcp.pivota.cc/mcp';
+const SANDBOX_BUYER_PAGES = 'https://sandbox.agenpaz.com';
+const PRODUCTION_MCP_URL = 'https://commerce.mcp.pivota.cc/mcp';
+
+const SANDBOX_EXAMPLES = {
+  toolsList: `curl -sS ${SANDBOX_MCP_URL} \\
+  -H "Content-Type: application/json" \\
+  -H "X-Agent-API-Key: ak_test_YOUR_KEY" \\
+  --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`,
+  startPurchase: `curl -sS ${SANDBOX_MCP_URL} \\
+  -H "Content-Type: application/json" \\
+  -H "X-Agent-API-Key: ak_test_YOUR_KEY" \\
+  -H "X-Agent-User-JWT: YOUR_BUYER_TOKEN" \\
+  --data '{"jsonrpc":"2.0","id":3,"method":"tools/call",
+    "params":{"name":"start_purchase","arguments":{
+      "idempotency_key":"YOUR_UNIQUE_KEY",
+      "merchant_id":"SELLER_ID_THAT_GET_PRODUCT_ACCEPTS",
+      "product_id":"PRODUCT_ID",
+      "variant_id":"VARIANT_ID",
+      "quantity":1,
+      "expected_unit_price_minor":1999,
+      "expected_currency":"USD",
+      "consent_version":"terms-v1",
+      "customer_email":"buyer@example.com",
+      "shipping_address":{
+        "name":"Alex Doe",
+        "phone":"+1 555 0100",
+        "address_line1":"123 Main St",
+        "city":"San Francisco",
+        "state":"CA",
+        "postal_code":"94105",
+        "country":"US"}}}}'`,
+};
+
+const SANDBOX_ORDER_STATES = ['routing', 'needs_payment_method', 'locking', 'awaiting_buyer_authorization', 'completed'];
+
+function InlineCode({ children }: { children: React.ReactNode }) {
+  return <code className="rounded bg-white px-1.5 py-1 font-mono text-xs text-[var(--portal-fg)]">{children}</code>;
+}
+
+const VALID_TABS = new Set(['quickstart', 'sandbox', 'sdk', 'api', 'mcp', 'reference', 'standards']);
 
 const normalizeDocsTab = (tab: string | null) => {
   if (!tab) {
@@ -245,6 +291,7 @@ export default function DocsPage() {
         <ConsoleTabs
           items={[
             { id: 'quickstart', label: 'Quickstart', icon: <BookOpen className="h-4 w-4" /> },
+            { id: 'sandbox', label: 'Sandbox', icon: <FlaskConical className="h-4 w-4" /> },
             { id: 'sdk', label: 'SDK', icon: <Package className="h-4 w-4" /> },
             { id: 'api', label: 'REST API', icon: <Braces className="h-4 w-4" /> },
             { id: 'mcp', label: 'Agent doors (UCP / MCP)', icon: <Cable className="h-4 w-4" /> },
@@ -290,6 +337,264 @@ export default function DocsPage() {
                 Using REST instead? <code className="rounded bg-white px-1.5 py-1 font-mono text-xs text-[var(--portal-fg)]">GET /agent/v1/merchants</code> lists the merchants integrated through the Pivota merchant portal that your key can order from over REST. Most merchants are not portal-integrated: list them with <code className="rounded bg-white px-1.5 py-1 font-mono text-xs text-[var(--portal-fg)]">GET /merchants?scope=protocol</code> (one row per merchant domain and market, with its checkout routes) and buy from them on the UCP door (Agent doors tab), not the REST order call. REST search results from those merchants carry <code className="rounded bg-white px-1.5 py-1 font-mono text-xs text-[var(--portal-fg)]">merchant_id: &quot;external_seed&quot;</code>, which the order call refuses.
               </p>
             </SurfaceCard>
+          </div>
+        ) : null}
+
+        {selectedTab === 'sandbox' ? (
+          <div className="space-y-6">
+            <SurfaceCard className="p-5">
+              <SectionHeader
+                title="Partner sandbox"
+                description="Build and test a full purchase before you touch production."
+                action={<StatusBadge tone="warning">Simulated purchases</StatusBadge>}
+              />
+              <p className="mt-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
+                The Pivota partner sandbox runs the same MCP calls as production against a copy of our catalog. Purchases run end to end but are simulated: no card is charged, no store order is placed, and every answer carries <InlineCode>_meta.sandbox: true</InlineCode>.
+              </p>
+              <div className="mt-5 grid gap-3 xl:grid-cols-2">
+                <InlineNotice tone="warning" title="Send the buyer's shipping address in start_purchase">
+                  The sandbox payment page does not collect one. Without it, the page tells the buyer to go back to the chat and add it.
+                </InlineNotice>
+                <InlineNotice tone="warning" title="Use the merchant_id that get_product accepts">
+                  Search and <InlineCode>get_offers</InlineCode> list some products under merchant id <InlineCode>external_seed</InlineCode>. <InlineCode>get_product</InlineCode> and <InlineCode>start_purchase</InlineCode> need the product&apos;s own seller id; sent <InlineCode>external_seed</InlineCode>, they answer <InlineCode>NO_MERCHANT_OFFER</InlineCode>.
+                </InlineNotice>
+              </div>
+            </SurfaceCard>
+
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+              <SurfaceCard className="p-5">
+                <SectionHeader title="What you need first" description="Two things, both set up with Pivota before your first call." />
+                <div className="mt-5 space-y-3">
+                  <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Sandbox agent and key</p>
+                    <p className="mt-2">
+                      A sandbox agent id and an <InlineCode>ak_test_</InlineCode> key (<InlineCode>ak_test_</InlineCode> plus 64 hex characters). Pivota sends you both.
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Your buyer-token issuer, registered by us</p>
+                    <p className="mt-2">
+                      Send us <InlineCode>issuer</InlineCode> (exactly your tokens&apos; <InlineCode>iss</InlineCode>), <InlineCode>jwks_uri</InlineCode> (https) and <InlineCode>audience</InlineCode>. There is no portal sign-in for the sandbox, so we register it for you. Use a separate signing key for the sandbox if you can.
+                    </p>
+                  </div>
+                </div>
+              </SurfaceCard>
+
+              <SurfaceCard className="p-5">
+                <SectionHeader title="Endpoint and auth" description="MCP over HTTP, JSON-RPC 2.0: initialize, tools/list and tools/call." />
+                <div className="mt-5 space-y-3">
+                  <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Sandbox endpoint</p>
+                    <p className="mt-2 break-all font-mono text-sm text-[var(--portal-fg)]">{SANDBOX_MCP_URL}</p>
+                    <p className="mt-2 text-sm leading-6 text-[var(--portal-fg-muted)]">
+                      Buyer pages are on <InlineCode>{SANDBOX_BUYER_PAGES}</InlineCode>.
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Key header</p>
+                    <p className="mt-2">
+                      Send the key on every call as <InlineCode>X-Agent-API-Key: &lt;key&gt;</InlineCode> or <InlineCode>Authorization: Bearer &lt;key&gt;</InlineCode>. <InlineCode>x-api-key</InlineCode> is refused with 401.
+                    </p>
+                    <p className="mt-2">
+                      The sandbox accepts only <InlineCode>ak_test_</InlineCode> keys. <InlineCode>ak_live_</InlineCode> keys are refused there, and test keys are refused in production.
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-4">
+                  <CodePanel code={SANDBOX_EXAMPLES.toolsList} language="curl" />
+                </div>
+              </SurfaceCard>
+            </div>
+
+            <SurfaceCard className="p-5">
+              <SectionHeader
+                title="Buyer token"
+                description="Send it as X-Agent-User-JWT on every buyer call, next to your key."
+              />
+              <div className="mt-5 grid gap-3 xl:grid-cols-4">
+                <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Signing</p>
+                  <p className="mt-2">An asymmetric key: RS256, ES256, RSA-PSS or EdDSA.</p>
+                </div>
+                <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Claims</p>
+                  <p className="mt-2">
+                    <InlineCode>iss</InlineCode> and <InlineCode>aud</InlineCode> exactly as registered; <InlineCode>iat</InlineCode> and <InlineCode>exp</InlineCode> set.
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Buyer id</p>
+                  <p className="mt-2">
+                    <InlineCode>sub</InlineCode> is the stable buyer id: one buyer, one <InlineCode>sub</InlineCode>.
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Without it</p>
+                  <p className="mt-2">
+                    <InlineCode>start_purchase</InlineCode> answers <InlineCode>USER_AUTH_REQUIRED</InlineCode>. A buyer reference header alone is not enough.
+                  </p>
+                </div>
+              </div>
+            </SurfaceCard>
+
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+              <SurfaceCard className="p-5">
+                <SectionHeader
+                  title="Make a sandbox purchase"
+                  description="Five steps. After each page you hand the buyer, check the purchase status with get_order before the next step."
+                />
+                <div className="mt-5 space-y-3">
+                  <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Step 1 · search_catalog</p>
+                    <p className="mt-2">
+                      Only stores enabled for checkout in the sandbox are buyable: a set of US stores. Other stores are referral-only; for them, the best offer from <InlineCode>get_offers</InlineCode> shows <InlineCode>purchase_route</InlineCode> <InlineCode>affiliate_outbound</InlineCode>.
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Step 2 · get_product</p>
+                    <p className="mt-2">
+                      Send its current price as <InlineCode>expected_unit_price_minor</InlineCode>. The search price can differ, and a changed price is refused.
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Step 3 · start_purchase</p>
+                    <p className="mt-2">
+                      Send <InlineCode>idempotency_key</InlineCode>, <InlineCode>merchant_id</InlineCode>, <InlineCode>product_id</InlineCode>, <InlineCode>quantity</InlineCode>, <InlineCode>expected_unit_price_minor</InlineCode>, <InlineCode>expected_currency</InlineCode>, <InlineCode>consent_version</InlineCode>, <InlineCode>customer_email</InlineCode> and <InlineCode>shipping_address</InlineCode> (<InlineCode>name</InlineCode>, <InlineCode>phone</InlineCode>, <InlineCode>address_line1</InlineCode>, <InlineCode>city</InlineCode>, <InlineCode>state</InlineCode>, <InlineCode>postal_code</InlineCode>, <InlineCode>country</InlineCode>).
+                    </p>
+                    <p className="mt-2">
+                      <InlineCode>variant_id</InlineCode> is required when <InlineCode>get_product</InlineCode> lists more than one variant: send that variant&apos;s id, a digit string. <InlineCode>consent_version</InlineCode> is a short tag, at most 32 characters, naming the version of <em>your</em> purchase terms the buyer accepted; it is recorded with the purchase.
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Step 4 · get_order</p>
+                    <p className="mt-2">
+                      Poll <InlineCode>get_order</InlineCode>, waiting <InlineCode>poll_after_seconds</InlineCode> between polls. There are no webhooks in the sandbox.
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Step 5 · hand the buyer each next_action</p>
+                    <p className="mt-2">
+                      <span className="font-semibold text-[var(--portal-fg)]">Card setup</span> (<InlineCode>card_binding</InlineCode>): an <InlineCode>action_url</InlineCode> on <InlineCode>sandbox.agenpaz.com</InlineCode>. The buyer accepts the terms, then on our payment partner&apos;s hosted page sets up a passkey and adds a test card. A new buyer or a new device may be asked for a one-time code first. The link is per buyer and works once (reopening it shows &quot;session already used&quot;), and it expires after about 15 minutes.
+                    </p>
+                    <p className="mt-2">
+                      <span className="font-semibold text-[var(--portal-fg)]">Approval</span>: an <InlineCode>open_url</InlineCode> on our payment partner&apos;s hosted page. The buyer approves the quoted total within about 5 minutes.
+                    </p>
+                    <p className="mt-2">
+                      After each page, go back to Step 4 and poll until the state moves on. In a mobile app, open these pages in an in-app browser tab or the system browser, not an embedded WebView, so the passkey works.
+                    </p>
+                  </div>
+                </div>
+              </SurfaceCard>
+
+              <div className="space-y-6">
+                <SurfaceCard className="p-5">
+                  <SectionHeader title="start_purchase" description="Placeholders throughout. variant_id is needed only when get_product lists more than one variant." />
+                  <div className="mt-5">
+                    <CodePanel code={SANDBOX_EXAMPLES.startPurchase} language="curl" />
+                  </div>
+                </SurfaceCard>
+
+                <SurfaceCard className="p-5">
+                  <SectionHeader title="Purchase states" description="What get_order reports as a sandbox purchase moves along." />
+                  <div className="mt-5 flex flex-wrap items-center gap-2 text-sm text-[var(--portal-fg-subtle)]">
+                    {SANDBOX_ORDER_STATES.map((state, index) => (
+                      <span key={state} className="inline-flex items-center gap-2">
+                        {index > 0 ? <span aria-hidden="true">→</span> : null}
+                        <InlineCode>{state}</InlineCode>
+                      </span>
+                    ))}
+                  </div>
+                  <div className="mt-4 space-y-3">
+                    {[
+                      <>A completed sandbox purchase has no store order id.</>,
+                      <>
+                        <InlineCode>get_order</InlineCode> reports <InlineCode>our_price</InlineCode>, <InlineCode>quoted_total</InlineCode>, <InlineCode>shipping</InlineCode>, <InlineCode>tax</InlineCode> and <InlineCode>final_total</InlineCode>. Shipping can exceed the item price.
+                      </>,
+                      <>The first call after a quiet period can take up to 30 seconds. Set client timeouts to match.</>,
+                    ].map((item, index) => (
+                      <div key={index} className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
+                        {item}
+                      </div>
+                    ))}
+                  </div>
+                </SurfaceCard>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+              <SurfaceCard className="p-5">
+                <SectionHeader title="Sandbox test cards and one-time code" description="For the card setup page." />
+                <p className="mt-5 text-sm leading-6 text-[var(--portal-fg-muted)]">
+                  Use the sandbox test cards and the sandbox one-time code in the guide Pivota sends you. A returning buyer may be asked only for a passkey; a new buyer or a new device may be asked for a one-time code first.
+                </p>
+              </SurfaceCard>
+
+              <SurfaceCard className="p-5">
+                <SectionHeader title="Go live" description="When the sandbox purchase works, production is the same calls with three changes." />
+                <div className="mt-5 space-y-3">
+                  {[
+                    {
+                      label: 'Before you switch',
+                      body: <>Complete one sandbox purchase end to end, until <InlineCode>get_order</InlineCode> reports <InlineCode>completed</InlineCode>.</>,
+                    },
+                    {
+                      label: 'Key',
+                      body: (
+                        <>
+                          Use an <InlineCode>ak_live_</InlineCode> key from{' '}
+                          <Link href="/api-keys" className="font-medium text-[var(--portal-accent)] hover:text-[var(--portal-accent-strong)]">
+                            API keys
+                          </Link>
+                          .
+                        </>
+                      ),
+                    },
+                    {
+                      label: 'Endpoint',
+                      body: <>Call <InlineCode>{PRODUCTION_MCP_URL}</InlineCode>.</>,
+                    },
+                    {
+                      label: 'Buyer identity',
+                      body: (
+                        <>
+                          Register your production issuer yourself under{' '}
+                          <Link href="/settings" className="font-medium text-[var(--portal-accent)] hover:text-[var(--portal-accent-strong)]">
+                            Settings → Buyer identity
+                          </Link>
+                          .
+                        </>
+                      ),
+                    },
+                  ].map((item) => (
+                    <div key={item.label} className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
+                      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">{item.label}</p>
+                      <p className="mt-2">{item.body}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-4 rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
+                  <p className="font-semibold text-[var(--portal-fg)]">Reference</p>
+                  <div className="mt-2 flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      onClick={() => handleTabChange('mcp')}
+                      className="inline-flex items-center gap-1 font-medium text-[var(--portal-accent)] hover:text-[var(--portal-accent-strong)]"
+                    >
+                      <Cable className="h-3.5 w-3.5" />
+                      <span>Agent doors and buyer identity</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleTabChange('reference')}
+                      className="inline-flex items-center gap-1 font-medium text-[var(--portal-accent)] hover:text-[var(--portal-accent-strong)]"
+                    >
+                      <FileCode2 className="h-3.5 w-3.5" />
+                      <span>API reference</span>
+                    </button>
+                  </div>
+                </div>
+              </SurfaceCard>
+            </div>
           </div>
         ) : null}
 
