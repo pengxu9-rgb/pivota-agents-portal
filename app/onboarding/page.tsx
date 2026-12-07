@@ -83,8 +83,8 @@ export default function OnboardingPage() {
         },
         {
           id: 'orders',
-          title: 'Make your first purchase through MCP',
-          description: 'Call start_purchase on the MCP door, then follow it with get_order. Purchases go through MCP only.',
+          title: 'Test a purchase in the sandbox',
+          description: 'In the sandbox, call start_purchase on the MCP door, then follow it with get_order. Purchases go through MCP only; production purchasing is enabled per partner.',
           href: '/docs?tab=sandbox',
           done: orderEvents.length > 0,
         },
@@ -107,7 +107,7 @@ export default function OnboardingPage() {
           <StatusBadge tone="production">Production onboarding</StatusBadge>
           <h1 className="text-4xl font-semibold tracking-[-0.04em] text-[var(--portal-fg)]">Complete the developer setup checklist</h1>
           <p className="max-w-3xl text-base leading-7 text-[var(--portal-fg-muted)]">
-            This checklist is derived from real portal signals. It updates as you create keys, call the MCP door, register a buyer-token issuer, configure webhooks, and make purchases.
+            This checklist is derived from real portal signals. It updates as you create keys, call the MCP door, register a buyer-token issuer, configure webhooks, and test purchases.
           </p>
         </div>
 
