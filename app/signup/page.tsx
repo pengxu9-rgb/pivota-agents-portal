@@ -35,6 +35,18 @@ const signupHighlights = [
   },
 ];
 
+/** A FastAPI 422 answers `detail` as a list of {msg, loc} objects, not a string. */
+function errorText(value: unknown): string | null {
+  if (typeof value === 'string' && value.trim()) return value;
+  if (Array.isArray(value)) {
+    const messages = value
+      .map((item) => (typeof item === 'string' ? item : typeof item?.msg === 'string' ? item.msg : ''))
+      .filter(Boolean);
+    if (messages.length) return messages.join(' ');
+  }
+  return null;
+}
+
 function validatePassword(password: string): string | null {
   if (password.length < 8) return 'Password must be at least 8 characters long.';
   if (!/[A-Z]/.test(password)) return 'Password must contain at least one uppercase letter.';
@@ -84,14 +96,16 @@ export default function AgentSignup() {
       });
 
       if (!response?.success) {
-        setFormError(response?.detail || response?.message || 'Registration failed.');
+        setFormError(errorText(response?.detail) || errorText(response?.message) || 'Registration failed.');
         return;
       }
 
       setApiKey(response.api_key || '');
       setRegistrationComplete(true);
     } catch (error: any) {
-      setFormError(error?.response?.data?.detail || error?.response?.data?.message || error?.message || 'Registration failed.');
+      setFormError(
+        errorText(error?.response?.data?.detail) || errorText(error?.response?.data?.message) || errorText(error?.message) || 'Registration failed.',
+      );
     } finally {
       setLoading(false);
     }

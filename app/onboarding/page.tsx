@@ -31,15 +31,17 @@ export default function OnboardingPage() {
   const loadSignals = async () => {
     try {
       setLoading(true);
-      const [keysResult, metricsResult, webhookResult, orderEventsResult] = await Promise.allSettled([
+      const [keysResult, metricsResult, issuersResult, webhookResult, orderEventsResult] = await Promise.allSettled([
         agentApi.getApiKeys(),
         agentApi.getMetricsSummary(),
+        agentApi.getIdentityIssuers(),
         agentApi.getWebhookConfig(),
         agentApi.getOrderEvents(10),
       ]);
 
       const keys = keysResult.status === 'fulfilled' ? keysResult.value?.keys || [] : [];
       const metrics = metricsResult.status === 'fulfilled' ? metricsResult.value : null;
+      const issuers = issuersResult.status === 'fulfilled' && Array.isArray(issuersResult.value?.issuers) ? issuersResult.value.issuers : [];
       const webhook = webhookResult.status === 'fulfilled' ? webhookResult.value?.config : null;
       const orderEvents = orderEventsResult.status === 'fulfilled' ? orderEventsResult.value?.events || [] : [];
 
@@ -53,10 +55,17 @@ export default function OnboardingPage() {
         },
         {
           id: 'request',
-          title: 'Send your first authenticated request',
-          description: 'Confirm the key works from your environment: tools/list on the UCP or MCP door, or a REST call.',
+          title: 'Make your first MCP call',
+          description: 'Call search_catalog on the MCP door with your key to confirm it works from your environment.',
           href: '/docs?tab=mcp',
           done: (metrics?.overview?.total_requests ?? 0) > 0,
+        },
+        {
+          id: 'issuer',
+          title: 'Register your buyer-token issuer',
+          description: 'start_purchase needs a signed token for the buyer from an issuer you register in Settings. Without one, a purchase answers USER_AUTH_REQUIRED.',
+          href: '/settings',
+          done: issuers.some((issuer: any) => issuer?.status === 'active'),
         },
         {
           id: 'webhook',
@@ -74,9 +83,9 @@ export default function OnboardingPage() {
         },
         {
           id: 'orders',
-          title: 'Create your first order and observe events',
-          description: 'Validate end-to-end order creation, timeline events, and downstream delivery.',
-          href: '/orders',
+          title: 'Test a purchase in the sandbox',
+          description: 'In the sandbox, call start_purchase on the MCP door, then follow it with get_order. Purchases go through MCP only; production purchasing is enabled per partner.',
+          href: '/docs?tab=sandbox',
           done: orderEvents.length > 0,
         },
       ]);
@@ -98,7 +107,7 @@ export default function OnboardingPage() {
           <StatusBadge tone="production">Production onboarding</StatusBadge>
           <h1 className="text-4xl font-semibold tracking-[-0.04em] text-[var(--portal-fg)]">Complete the developer setup checklist</h1>
           <p className="max-w-3xl text-base leading-7 text-[var(--portal-fg-muted)]">
-            This checklist is derived from real portal signals. It updates as you create keys, send requests, configure webhooks, and generate order activity.
+            This checklist is derived from real portal signals. It updates as you create keys, call the MCP door, register a buyer-token issuer, configure webhooks, and test purchases.
           </p>
         </div>
 
