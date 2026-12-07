@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ArrowRight, CheckCircle2, Circle, KeyRound, Webhook } from 'lucide-react';
 import StatusBadge from '@/components/portal/StatusBadge';
 import SurfaceCard from '@/components/portal/SurfaceCard';
 import { agentApi } from '@/lib/api-client';
 
 export default function OnboardingPage() {
+  const router = useRouter();
   const [authenticated, setAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
   const [steps, setSteps] = useState<
@@ -19,12 +21,12 @@ export default function OnboardingPage() {
     setAuthenticated(Boolean(token));
 
     if (!token) {
-      setLoading(false);
+      router.replace('/signup');
       return;
     }
 
     void loadSignals();
-  }, []);
+  }, [router]);
 
   const loadSignals = async () => {
     try {
@@ -83,50 +85,10 @@ export default function OnboardingPage() {
     }
   };
 
+  // The checklist reads the signed-in account's keys, requests, webhooks and orders.
+  // A visitor without a session has none of those yet: send them to the sign-up form.
   if (!authenticated) {
-    return (
-      <main className="min-h-screen bg-[var(--portal-canvas)] px-6 py-10 text-[var(--portal-fg)]">
-        <div className="mx-auto max-w-5xl space-y-8">
-          <div className="space-y-4">
-            <StatusBadge tone="production">Developer onboarding</StatusBadge>
-            <h1 className="text-4xl font-semibold tracking-[-0.04em] text-[var(--portal-fg)]">Start your Pivota integration</h1>
-            <p className="max-w-3xl text-base leading-7 text-[var(--portal-fg-muted)]">
-              Set up credentials, verify the API, configure webhooks, and validate the first order flow before promoting traffic.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Link
-                href="/signup"
-                className="inline-flex items-center gap-2 rounded-xl bg-[var(--portal-accent)] px-4 py-2.5 text-sm font-medium text-white hover:bg-[var(--portal-accent-strong)]"
-              >
-                <span>Create developer account</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/login"
-                className="inline-flex items-center gap-2 rounded-xl border border-[var(--portal-border-strong)] bg-white px-4 py-2.5 text-sm font-medium text-[var(--portal-fg-muted)] hover:bg-[var(--portal-surface-muted)]"
-              >
-                <span>Sign in</span>
-              </Link>
-            </div>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {[
-              'Create a production-ready API key.',
-              'Send the first authenticated request.',
-              'Configure a webhook destination and event subscriptions.',
-              'Send a webhook test event.',
-              'Create the first order and observe timeline events.',
-            ].map((item, index) => (
-              <SurfaceCard key={item} className="p-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Step {index + 1}</p>
-                <p className="mt-3 text-sm leading-6 text-[var(--portal-fg-muted)]">{item}</p>
-              </SurfaceCard>
-            ))}
-          </div>
-        </div>
-      </main>
-    );
+    return null;
   }
 
   return (

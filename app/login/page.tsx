@@ -200,13 +200,13 @@ export default function AgentLoginPage() {
             <div className="mt-6 rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4">
               <p className="text-sm font-medium text-[var(--portal-fg)]">Need access?</p>
               <p className="mt-1 text-sm leading-6 text-[var(--portal-fg-muted)]">
-                Create a developer account to get your API key and complete onboarding for your production integration.
+                Create a developer account to register your agent and get your API key.
               </p>
               <Link
-                href="/onboarding"
+                href="/signup"
                 className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-[var(--portal-accent)] hover:text-[var(--portal-accent-strong)]"
               >
-                <span>Start onboarding</span>
+                <span>Create developer account</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
