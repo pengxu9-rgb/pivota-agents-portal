@@ -1,18 +1,21 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
 import { ArrowRight, Command, KeyRound, Loader2, ScrollText, Webhook } from 'lucide-react';
 import { agentApi } from '@/lib/api-client';
-import { PORTAL_V2_ENABLED } from '@/lib/features';
+import { PORTAL_V2_ENABLED, SANDBOX_ENABLED } from '@/lib/features';
+import { requestSandboxSetup } from '@/lib/sandbox-entry';
 
 // v2 describes what the portal does today: no per-developer API log or latency view exists yet
 // (Home and Logs say so), so the v2 copy doesn't promise one.
 const v2Highlights = [
   {
     title: 'Connect your agent',
-    description: 'Create a production key, make your first call to the MCP door, and get live offers and checkout across merchants.',
+    description: SANDBOX_ENABLED
+      ? 'Start with a catalog search in the sandbox, then simulate a purchase using a test buyer.'
+      : 'Create a production key, make your first call to the MCP door, and get live offers and checkout across merchants.',
     icon: Command,
   },
   {
@@ -48,6 +51,20 @@ const legacyHighlights = [
 const consoleHighlights = PORTAL_V2_ENABLED ? v2Highlights : legacyHighlights;
 
 export default function AgentLoginPage() {
+  if (!SANDBOX_ENABLED) return <LoginForm setupSandbox={false} />;
+  return (
+    <Suspense fallback={null}>
+      <LoginWithDestination />
+    </Suspense>
+  );
+}
+
+function LoginWithDestination() {
+  const params = useSearchParams();
+  return <LoginForm setupSandbox={params.toString() === 'next=sandbox'} />;
+}
+
+function LoginForm({ setupSandbox }: { setupSandbox: boolean }) {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -63,7 +80,12 @@ export default function AgentLoginPage() {
       const response = await agentApi.login(email, password);
 
       if (response.success && response.agent) {
-        router.push('/dashboard');
+        if (setupSandbox && response.token && response.agent.agent_id) {
+          requestSandboxSetup(response.agent.agent_id);
+          router.push('/sandbox');
+        } else {
+          router.push('/dashboard');
+        }
         return;
       }
 
@@ -129,9 +151,11 @@ export default function AgentLoginPage() {
             <div className="mt-8">
               <h1 className="text-3xl font-semibold tracking-[-0.04em] text-[var(--portal-fg)]">Sign in</h1>
               <p className="mt-2 text-sm leading-6 text-[var(--portal-fg-muted)]">
-                {PORTAL_V2_ENABLED
-                  ? 'Use your developer account to manage keys, webhooks and earnings.'
-                  : 'Use your developer account to manage keys, review usage, and monitor production integrations.'}
+                {setupSandbox
+                  ? 'Open your sandbox. On first sign-in, we’ll create a separate test agent and show its key once.'
+                  : PORTAL_V2_ENABLED
+                    ? 'Use your developer account to manage keys, webhooks and earnings.'
+                    : 'Use your developer account to manage keys, review usage, and monitor production integrations.'}
               </p>
             </div>
 
@@ -190,12 +214,17 @@ export default function AgentLoginPage() {
                   </>
                 ) : (
                   <>
-                    <span>Sign in</span>
+                    <span>{setupSandbox ? 'Sign in and set up sandbox' : 'Sign in'}</span>
                     <ArrowRight className="h-4 w-4" />
                   </>
                 )}
               </button>
             </form>
+            {setupSandbox && (
+              <Link href="/login" className="mt-4 block text-center text-sm font-medium text-[var(--portal-accent)]">
+                Sign in without sandbox setup
+              </Link>
+            )}
 
             <div className="mt-6 rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4">
               <p className="text-sm font-medium text-[var(--portal-fg)]">Need access?</p>

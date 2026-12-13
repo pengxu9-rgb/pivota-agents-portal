@@ -1,5 +1,6 @@
+import { SANDBOX_ENABLED } from '@/lib/features';
 import type { ComponentType, SVGProps } from 'react';
-import { BookOpen, House, KeyRound, ScrollText, Settings, ShoppingCart, Wallet, Webhook } from 'lucide-react';
+import { BookOpen, FlaskConical, House, KeyRound, ScrollText, Settings, ShoppingCart, Wallet, Webhook } from 'lucide-react';
 
 export type V2NavItem = {
   name: string;
@@ -17,6 +18,7 @@ export const V2_NAV_MAIN: V2NavItem[] = [
 ];
 
 export const V2_NAV_DEVELOPERS: V2NavItem[] = [
+  ...(SANDBOX_ENABLED ? [{ name: 'Sandbox', href: '/sandbox', icon: FlaskConical }] : []),
   { name: 'API keys', href: '/api-keys', icon: KeyRound },
   { name: 'Webhooks', href: '/webhooks', icon: Webhook },
   { name: 'Logs', href: '/logs', icon: ScrollText, aliases: ['/api-usage', '/analytics', '/endpoints'] },

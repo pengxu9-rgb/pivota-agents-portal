@@ -1,5 +1,7 @@
 'use client';
 
+import { SANDBOX_ENABLED } from '@/lib/features';
+
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -406,10 +408,10 @@ export default function DashboardPage() {
                 <span>Open logs</span>
               </Link>
               <Link
-                href="/docs?tab=api"
+                href={SANDBOX_ENABLED ? '/sandbox' : '/docs?tab=api'}
                 className="inline-flex items-center gap-2 rounded-xl border border-transparent px-4 py-2.5 text-sm font-medium text-[var(--portal-accent)] hover:bg-[var(--portal-surface-muted)] hover:text-[var(--portal-accent-strong)]"
               >
-                <span>Run test request</span>
+                <span>{SANDBOX_ENABLED ? 'Open sandbox' : 'Run test request'}</span>
               </Link>
             </div>
           </div>

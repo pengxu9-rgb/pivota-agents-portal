@@ -7,6 +7,7 @@ import { ArrowRight, CheckCircle2, Circle, KeyRound, Webhook } from 'lucide-reac
 import StatusBadge from '@/components/portal/StatusBadge';
 import SurfaceCard from '@/components/portal/SurfaceCard';
 import { agentApi } from '@/lib/api-client';
+import { SANDBOX_ENABLED } from '@/lib/features';
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -18,13 +19,17 @@ export default function OnboardingPage() {
 
   useEffect(() => {
     const token = localStorage.getItem('agent_token');
-    setAuthenticated(Boolean(token));
-
     if (!token) {
       router.replace('/signup');
       return;
     }
 
+    if (SANDBOX_ENABLED) {
+      router.replace('/sandbox');
+      return;
+    }
+
+    setAuthenticated(true);
     void loadSignals();
   }, [router]);
 

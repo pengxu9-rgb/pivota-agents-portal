@@ -1,6 +1,8 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
+import { SANDBOX_ENABLED } from '@/lib/features';
 import { Check, Plus, X } from 'lucide-react';
 import { agentApi } from '@/lib/api-client';
 import { formatDateUtc } from '@/lib/v2/time';
@@ -26,7 +28,7 @@ export function keyPrefix(value: string) {
 
 function EnvironmentBadge({ environment }: { environment: KeyRecord['environment'] }) {
   if (environment === 'live') return <Badge tone="ok">Production</Badge>;
-  if (environment === 'test') return <Badge tone="warn">Sandbox</Badge>;
+  if (environment === 'test') return <Badge tone="warn">{SANDBOX_ENABLED ? 'Legacy test' : 'Sandbox'}</Badge>;
   return <Badge tone="neu">Unknown</Badge>;
 }
 
@@ -82,7 +84,7 @@ export default function KeysPage() {
     setCreating(true);
     setCreateError(null);
     try {
-      // Production only: there is no real test mode yet, so no sandbox keys are issued here.
+      // Isolated sandbox keys use a separate setup and management API.
       const response = await agentApi.createApiKey(name, 'live');
       const secret = String(response?.key || response?.api_key || response?.new_api_key || '');
       setCreated(secret ? { name, secret } : null);
@@ -120,7 +122,7 @@ export default function KeysPage() {
   return (
     <main className="pv2-main">
       <PageHeader
-        title="API keys"
+        title={SANDBOX_ENABLED ? 'Production API keys' : 'API keys'}
         description="Keys authenticate your agent's calls. Keep them on your server, never in a browser or app."
         actions={
           <button type="button" className="pv2-btn pv2-btn-pri" onClick={() => setCreateOpen(true)}>
@@ -129,6 +131,12 @@ export default function KeysPage() {
           </button>
         }
       />
+
+      {SANDBOX_ENABLED && (
+        <Notice>
+          For isolated tests, <Link href="/sandbox">manage sandbox keys</Link>. Legacy test keys were issued outside the isolated sandbox.
+        </Notice>
+      )}
 
       {created ? (
         <section className="pv2-card pv2-notice-accent" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }} aria-live="polite">
@@ -231,9 +239,15 @@ export default function KeysPage() {
       <section className="pv2-card pv2-card-pad" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         <div className="pv2-strong">Production and sandbox keys</div>
         <div className="pv2-muted">
-          Production keys (<span className="pv2-mono">ak_live_…</span>) place real orders with merchants. A real test mode is still being
-          built, so new keys are always production keys. Older keys marked Sandbox (<span className="pv2-mono">ak_test_…</span>) aren't
-          isolated from live traffic yet.
+          {SANDBOX_ENABLED ? (
+            <>Keys created here use <span className="pv2-mono">ak_live_…</span> and can place real orders when purchasing is enabled.</>
+          ) : (
+            <>
+              Production keys (<span className="pv2-mono">ak_live_…</span>) place real orders with merchants. A real test mode is still being
+              built, so new keys are always production keys. Older keys marked Sandbox (<span className="pv2-mono">ak_test_…</span>) aren't
+              isolated from live traffic yet.
+            </>
+          )}
         </div>
         <div className="pv2-muted">
           Last used is recorded from November 2026, to within about five minutes. A key with no recorded use may have been used before
@@ -271,7 +285,7 @@ export default function KeysPage() {
               <span className="pv2-label">Environment</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Badge tone="ok">Production</Badge>
-                <span className="pv2-hint">Sandbox keys arrive with test mode.</span>
+                <span className="pv2-hint">{SANDBOX_ENABLED ? 'This key is for live requests.' : 'Sandbox keys arrive with test mode.'}</span>
               </div>
             </div>
             {createError ? <div className="pv2-small" style={{ color: 'var(--error)' }} role="alert">{createError}</div> : null}

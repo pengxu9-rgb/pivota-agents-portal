@@ -10,3 +10,7 @@
  * A boolean imported from here can't be folded across modules.
  */
 export const PORTAL_V2_ENABLED = process.env.NEXT_PUBLIC_FEATURE_PORTAL_V2 === 'true';
+
+// Release the onboarding UI independently of both the portal redesign and gateway CORS.
+export const SANDBOX_ENABLED = process.env.NEXT_PUBLIC_FEATURE_SANDBOX === 'true';
+export const SANDBOX_BROWSER_SEARCH = process.env.NEXT_PUBLIC_SANDBOX_BROWSER_SEARCH === 'true';

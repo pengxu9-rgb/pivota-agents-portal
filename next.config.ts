@@ -38,6 +38,8 @@ const nextConfig: NextConfig = {
   // gate folds at build time. Left unset, Next would not inline it: the gate would survive into the
   // bundle (shipping the v2 code, CSS and fonts) and be decided at runtime, server and client apart.
   env: {
+    NEXT_PUBLIC_FEATURE_SANDBOX: process.env.NEXT_PUBLIC_FEATURE_SANDBOX === "true" ? "true" : "false",
+    NEXT_PUBLIC_SANDBOX_BROWSER_SEARCH: process.env.NEXT_PUBLIC_SANDBOX_BROWSER_SEARCH === "true" ? "true" : "false",
     NEXT_PUBLIC_FEATURE_PORTAL_V2: process.env.NEXT_PUBLIC_FEATURE_PORTAL_V2 === "true" ? "true" : "false",
   },
   outputFileTracingRoot: resolve(process.cwd()),

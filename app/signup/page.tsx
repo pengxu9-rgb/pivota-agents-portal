@@ -16,16 +16,23 @@ import {
 } from 'lucide-react';
 import InlineNotice from '@/components/portal/InlineNotice';
 import { agentApi } from '@/lib/api-client';
+import { SANDBOX_ENABLED } from '@/lib/features';
+
+const sandboxIntro = 'Register your agent and sign in to get a separate test key. Search the catalog and simulate checkout without placing a real order.';
 
 const signupHighlights = [
   {
-    title: 'Production onboarding',
-    description: 'Use one account per integration surface or partner environment so production access stays clean and auditable.',
+    title: SANDBOX_ENABLED ? 'Sandbox access' : 'Production onboarding',
+    description: SANDBOX_ENABLED
+      ? 'Set up a test agent with its own credentials before you go live.'
+      : 'Use one account per integration surface or partner environment so production access stays clean and auditable.',
     icon: ShieldCheck,
   },
   {
-    title: 'One-time key handoff',
-    description: 'If the backend returns a new API key during registration, the portal shows it exactly once on the next screen.',
+    title: SANDBOX_ENABLED ? 'Separate production key' : 'One-time key handoff',
+    description: SANDBOX_ENABLED
+      ? 'Save your production key after registration. You’ll use it when you’re ready for live requests.'
+      : 'If the backend returns a new API key during registration, the portal shows it exactly once on the next screen.',
     icon: Key,
   },
   {
@@ -136,14 +143,18 @@ export default function AgentSignup() {
               </div>
               <h1 className="mt-5 text-3xl font-semibold tracking-[-0.04em] text-[var(--portal-fg)]">Registration complete</h1>
               <p className="mt-3 text-sm leading-6 text-[var(--portal-fg-muted)]">
-                Your developer account is ready. Review the one-time credential handoff below, then continue to sign in.
+                {SANDBOX_ENABLED
+                  ? 'Your account is ready. Sign in to set up your sandbox and get a separate test key.'
+                  : 'Your developer account is ready. Review the one-time credential handoff below, then continue to sign in.'}
               </p>
             </div>
 
             <div className="mt-8 space-y-4">
               {apiKey ? (
-                <InlineNotice tone="warning" title="Store this API key securely">
-                  This is the only time the full key will be shown.
+                <InlineNotice tone="warning" title={SANDBOX_ENABLED ? 'Save your production key before continuing' : 'Store this API key securely'}>
+                  {SANDBOX_ENABLED
+                    ? 'You’ll only see this key once. Use it for live requests only.'
+                    : 'This is the only time the full key will be shown.'}
                 </InlineNotice>
               ) : (
                 <InlineNotice tone="info" title="No one-time API key was returned">
@@ -157,7 +168,7 @@ export default function AgentSignup() {
                 <div className="rounded-2xl border border-violet-200 bg-violet-50 p-4">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-violet-900">Primary API key</p>
+                      <p className="text-sm font-semibold text-violet-900">{SANDBOX_ENABLED ? 'Production API key' : 'Primary API key'}</p>
                       <code className="mt-3 block break-all rounded-xl border border-violet-200 bg-white px-3 py-3 font-mono text-sm text-slate-800">
                         {apiKey}
                       </code>
@@ -192,10 +203,10 @@ export default function AgentSignup() {
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link
-                href="/login"
+                href={SANDBOX_ENABLED ? '/login?next=sandbox' : '/login'}
                 className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[var(--portal-accent)] px-4 py-3 text-sm font-medium text-white hover:bg-[var(--portal-accent-strong)]"
               >
-                <span>Continue to sign in</span>
+                <span>{SANDBOX_ENABLED ? 'Sign in and set up sandbox' : 'Continue to sign in'}</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
@@ -222,10 +233,12 @@ export default function AgentSignup() {
             </div>
 
             <h1 className="mt-6 text-5xl font-semibold tracking-[-0.05em] text-[var(--portal-fg)]">
-              Create a production-ready Pivota developer account
+              {SANDBOX_ENABLED ? 'Create a Pivota developer account' : 'Create a production-ready Pivota developer account'}
             </h1>
             <p className="mt-5 max-w-lg text-base leading-7 text-[var(--portal-fg-muted)]">
-              Register your agent, receive a one-time API key handoff when available, and continue into the portal for keys, usage, docs, logs, and webhook setup.
+              {SANDBOX_ENABLED
+                ? sandboxIntro
+                : 'Register your agent, receive a one-time API key handoff when available, and continue into the portal for keys, usage, docs, logs, and webhook setup.'}
             </p>
 
             <div className="mt-10 grid gap-4">
@@ -270,7 +283,9 @@ export default function AgentSignup() {
             <div className="mt-6 rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 lg:hidden">
               <p className="text-sm font-medium text-[var(--portal-fg)]">What to expect</p>
               <p className="mt-1 text-sm leading-6 text-[var(--portal-fg-muted)]">
-                Register once, receive your API key (shown a single time), then connect your agent to the hosted UCP or MCP door — or the REST API — and manage keys, usage and webhooks from the portal.
+                {SANDBOX_ENABLED
+                  ? sandboxIntro
+                  : 'Register once, receive your API key (shown a single time), then connect your agent to the hosted UCP or MCP door — or the REST API — and manage keys, usage and webhooks from the portal.'}
               </p>
             </div>
 

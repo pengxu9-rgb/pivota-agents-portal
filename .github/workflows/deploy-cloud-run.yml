@@ -83,6 +83,8 @@ jobs:
       - name: Build and push
         env:
           TAG: ${{ steps.meta.outputs.tag }}
+          SANDBOX: ${{ vars.NEXT_PUBLIC_FEATURE_SANDBOX || 'false' }}
+          BROWSER_SEARCH: ${{ vars.NEXT_PUBLIC_SANDBOX_BROWSER_SEARCH || 'false' }}
           PORTAL_V2: ${{ vars.NEXT_PUBLIC_FEATURE_PORTAL_V2 || 'false' }}
         run: |
           if gcloud artifacts docker images describe "${REPO}:${TAG}" >/dev/null 2>&1; then
@@ -90,7 +92,9 @@ jobs:
           fi
           gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
           echo "NEXT_PUBLIC_FEATURE_PORTAL_V2=${PORTAL_V2}"
-          docker build --build-arg NEXT_PUBLIC_FEATURE_PORTAL_V2="${PORTAL_V2}" -t "${REPO}:${TAG}" .
+          docker build --build-arg NEXT_PUBLIC_FEATURE_PORTAL_V2="${PORTAL_V2}" \
+            --build-arg NEXT_PUBLIC_FEATURE_SANDBOX="${SANDBOX}" \
+            --build-arg NEXT_PUBLIC_SANDBOX_BROWSER_SEARCH="${BROWSER_SEARCH}" -t "${REPO}:${TAG}" .
           docker push "${REPO}:${TAG}"
 
       - name: Deploy
