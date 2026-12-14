@@ -54,6 +54,7 @@ async function readSandbox(
         continue;
       }
       if (timeout.aborted) throw new Error('The sandbox timed out twice. Wait a moment and try again.');
+      if (!search) throw new Error('Could not reach the test item service. You can still search the catalog.');
       throw new Error('Could not reach the sandbox from this browser. Try the curl command in your terminal.');
     }
   }

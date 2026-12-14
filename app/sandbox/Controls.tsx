@@ -46,7 +46,7 @@ export function Secret({ value, dismiss }: { value: string; dismiss: () => void 
 export function CatalogTest({ secret, onSearch }: { secret?: string; onSearch: () => void }) {
   const [pasted, setPasted] = useState('');
   const [result, setResult] = useState<Awaited<ReturnType<typeof searchSandbox>> | null>(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<{ action: 'search' | 'item'; message: string }>();
   const [example, setExample] = useState<CheckoutExample | null>();
   const [pending, setPending] = useState<'search' | 'item'>();
   const [retry, setRetry] = useState(false);
@@ -58,7 +58,7 @@ export function CatalogTest({ secret, onSearch }: { secret?: string; onSearch: (
     const controller = new AbortController();
     request.current = controller;
     setPending(action);
-    setError('');
+    setError(undefined);
     setRetry(false);
     if (action === 'search') setResult(null);
     else setExample(undefined);
@@ -74,7 +74,7 @@ export function CatalogTest({ secret, onSearch }: { secret?: string; onSearch: (
         setExample(await checkoutExample(key, controller.signal, onRetry));
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unable to run the test. Try the terminal command.');
+      setError({ action, message: e instanceof Error ? e.message : 'Unable to run the test. Try again later.' });
     } finally {
       setPending(undefined);
       request.current = null;
@@ -113,17 +113,17 @@ export function CatalogTest({ secret, onSearch }: { secret?: string; onSearch: (
             </details>
             <p>Use these fields in <code>start_purchase</code> with your test buyer. Verify the price and stock again before submission.</p>
           </div>}
-          {example === null && <div className={s.guide} role="status">
-            <strong>No test item is currently verified</strong>
+          {error && <p role="alert" className={s.error}>{error.message}</p>}
+          {(example === null || error?.action === 'item') && <div className={s.guide} role="status">
+            <strong>{example === null ? 'No test item is currently verified' : 'Preview checkout offline'}</strong>
             <p>Try again later or download the <a href={starter} target="_blank" rel="noopener noreferrer" className={s.link}>Node.js starter <ArrowUpRight /></a> and run a preview.</p>
             <pre>{offlinePreview}</pre>
             <p>{previewDescription}</p>
           </div>}
-          {error && <p role="alert" className={s.error}>{error}</p>}
         </>
       )}
       <a href={merchGuide} className={s.link} target="_blank" rel="noopener noreferrer">Compare offers with MerchPaz <ArrowUpRight /></a>
-      <details className={s.details} open={!SANDBOX_BROWSER_SEARCH || !!error}>
+      <details className={s.details} open={!SANDBOX_BROWSER_SEARCH || error?.action === 'search'}>
         <summary>Run in your terminal</summary>
         <p>Set <code>SANDBOX_AGENT_KEY</code> to your test key locally. The command you copy contains only the variable name.</p>
         <pre>{SANDBOX_SEARCH_CURL}</pre>
@@ -132,7 +132,7 @@ export function CatalogTest({ secret, onSearch }: { secret?: string; onSearch: (
         <p>Find test item</p>
         <pre>{SANDBOX_ITEM_CURL}</pre>
         <CopyButton value={SANDBOX_ITEM_CURL} label="test item command" />
-        <p>Use a row from <code>examples</code> only if <code>sandbox</code> is true. An empty list means no item is currently verified.</p>
+        <p>Use a row from <code>examples</code> only if <code>sandbox</code> is true. If the request fails or the list is empty, stop and try the offline preview instead.</p>
       </details>
     </>
   );

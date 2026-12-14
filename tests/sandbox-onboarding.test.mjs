@@ -58,6 +58,18 @@ test('handle no verified test items separately and fail closed on unsafe or ambi
   assert.equal(request.mock.callCount(), invalid.length + 2);
 });
 
+test('an unavailable item service leaves catalog search usable and distinct from an empty list', async t => {
+  const request = t.mock.method(globalThis, 'fetch', async () => { throw new TypeError('Failed to fetch'); });
+  await assert.rejects(checkoutExample(key), /test item service.*search the catalog/);
+  request.mock.mockImplementation(async () => new Response(null, { status: 404 }));
+  await assert.rejects(checkoutExample(key), /Test items are unavailable/);
+  request.mock.mockImplementation(async () => Response.json({
+    jsonrpc: '2.0', id: 1, result: { _meta: { sandbox: true }, structuredContent: { products: [{ title: 'Serum' }] } },
+  }));
+  assert.deepEqual(await searchSandbox(key), { count: 1, firstTitle: 'Serum' });
+  assert.equal(request.mock.callCount(), 3);
+});
+
 test('retry one timed-out read only, never after cancellation or a refusal', async t => {
   const timeouts = [];
   t.mock.method(AbortSignal, 'timeout', () => {
