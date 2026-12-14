@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowUpRight, RefreshCw } from 'lucide-react';
 import { SandboxError, type SandboxApi, type SandboxReadiness } from '@/lib/sandbox-api';
-import { purchaseGuide, starter } from '@/lib/developer-journey';
+import { offlinePreview, previewDescription, purchaseGuide, starter } from '@/lib/developer-journey';
 import s from './sandbox.module.css';
 
 type Props = {
@@ -27,6 +27,9 @@ export default function Checkout({ api, ready, busy, run, refresh }: Props) {
       <details className={s.details}>
         <summary>Start with a sample buyer</summary>
         <p>Download the <a className={s.link} href={starter} target="_blank" rel="noopener noreferrer">Node.js starter <ArrowUpRight /></a> and review it before running. Use Node.js 20 or newer in a private folder.</p>
+        <p>{previewDescription}</p>
+        <pre>{offlinePreview}</pre>
+        <p>To run a sandbox purchase, create a separate signing key for your test buyer.</p>
         <pre>node pivota-sandbox.mjs init</pre>
         <p>Host only <code>pivota-sandbox.jwks.json</code> at a public HTTPS URL. Keep the signing key private. Enter the printed issuer, the public key URL and the audience below.</p>
         <p>Follow the <a className={s.link} href={purchaseGuide} target="_blank" rel="noopener noreferrer">checkout tutorial <ArrowUpRight /></a> to configure your key, review buyer consent and run the simulation.</p>

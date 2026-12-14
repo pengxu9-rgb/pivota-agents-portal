@@ -17,7 +17,7 @@ import { agentApi } from '@/lib/api-client';
 import { API_CONFIG } from '@/lib/config';
 import { SANDBOX_BROWSER_SEARCH, SANDBOX_ENABLED } from '@/lib/features';
 import { SANDBOX_SEARCH_CURL } from '@/lib/sandbox-search';
-import { activationRequest, purchaseGuide, merchGuide, starter, referralDemo } from '@/lib/developer-journey';
+import { activationRequest, offlinePreview, previewDescription, purchaseGuide, merchGuide, starter, referralDemo } from '@/lib/developer-journey';
 import { developerStandards } from '@/lib/developer-standards';
 import { DOOR_EXAMPLES, FIRST_CALL, OAUTH_METADATA_URL, UCP_RESOURCE, agentDoors } from '@/lib/agent-doors';
 import { logError } from '@/lib/safe-log';
@@ -678,6 +678,9 @@ export default function DocsPage() {
                 <a className="underline" href={starter}>Download pivota-sandbox.mjs</a>
                 <a className="underline" href={purchaseGuide}>Follow the buyer and checkout tutorial</a>
               </div>
+              <p className="my-3 text-sm">{previewDescription}</p>
+              <CodePanel code={offlinePreview} language="shell" />
+              <p className="my-3 text-sm">For a verified sandbox purchase, create a signing key for the test buyer.</p>
               <CodePanel code="node pivota-sandbox.mjs init" language="shell" />
               <p className="mt-4 text-sm">Host only <InlineCode>pivota-sandbox.jwks.json</InlineCode> over HTTPS.
                 Register the printed issuer and audience in <Link className="underline" href="/sandbox">Sandbox</Link>. Keep private keys local.</p>

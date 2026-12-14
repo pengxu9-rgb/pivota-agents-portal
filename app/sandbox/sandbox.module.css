@@ -112,3 +112,4 @@
 .guide .row { gap: 6px 16px; }
 .guide strong { font-weight: 600; }
 .guide p { margin-top: 4px; }
+.guide pre { margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; }

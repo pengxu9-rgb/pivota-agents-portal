@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Check, Copy, Eye, EyeOff, PackageSearch, Play } from 'lucide-react';
 import { SANDBOX_BROWSER_SEARCH } from '@/lib/features';
-import { merchGuide } from '@/lib/developer-journey';
+import { merchGuide, offlinePreview, previewDescription, starter } from '@/lib/developer-journey';
 import { SANDBOX_ITEM_CURL, SANDBOX_SEARCH_CURL, SANDBOX_SEARCH_QUERY, searchSandbox, checkoutExample, type CheckoutExample } from '@/lib/sandbox-search';
 import s from './sandbox.module.css';
 
@@ -113,7 +113,12 @@ export function CatalogTest({ secret, onSearch }: { secret?: string; onSearch: (
             </details>
             <p>Use these fields in <code>start_purchase</code> with your test buyer. Verify the price and stock again before submission.</p>
           </div>}
-          {example === null && <p role="status">No test item is currently verified. Try again later. You can still compare offers.</p>}
+          {example === null && <div className={s.guide} role="status">
+            <strong>No test item is currently verified</strong>
+            <p>Try again later or download the <a href={starter} target="_blank" rel="noopener noreferrer" className={s.link}>Node.js starter <ArrowUpRight /></a> and run a preview.</p>
+            <pre>{offlinePreview}</pre>
+            <p>{previewDescription}</p>
+          </div>}
           {error && <p role="alert" className={s.error}>{error}</p>}
         </>
       )}
