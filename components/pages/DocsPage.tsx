@@ -15,23 +15,14 @@ import StatusBadge from '@/components/portal/StatusBadge';
 import SurfaceCard from '@/components/portal/SurfaceCard';
 import { agentApi } from '@/lib/api-client';
 import { API_CONFIG } from '@/lib/config';
-import { SANDBOX_ENABLED } from '@/lib/features';
+import { SANDBOX_BROWSER_SEARCH, SANDBOX_ENABLED } from '@/lib/features';
+import { SANDBOX_SEARCH_CURL } from '@/lib/sandbox-search';
+import { activationRequest, purchaseGuide, merchGuide, starter, referralDemo } from '@/lib/developer-journey';
 import { developerStandards } from '@/lib/developer-standards';
 import { DOOR_EXAMPLES, FIRST_CALL, OAUTH_METADATA_URL, UCP_RESOURCE, agentDoors } from '@/lib/agent-doors';
 import { logError } from '@/lib/safe-log';
 
 const API_BASE = API_CONFIG.AGENT_API_V1_BASE_URL;
-
-const SDK_EXAMPLES = {
-  python: {
-    install: 'pip install pivota-agent',
-    quickstart: `from pivota_agent import PivotaAgentClient\nimport requests\n\nAPI_BASE = "${API_BASE}"\nAPI_KEY = "YOUR_API_KEY"\nMERCHANT_ID = "merch_xxx"\n\nclient = PivotaAgentClient(api_key=API_KEY, base_url=API_BASE)\nsearch = client.search_products(query="coffee mug", merchant_id=MERCHANT_ID, limit=5)\nproduct_id = search["products"][0]["id"]\n\ncart = requests.post(\n    f"{API_BASE}/cart/validate?merchant_id={MERCHANT_ID}&shipping_country=US",\n    headers={"X-API-Key": API_KEY},\n    json=[{"product_id": product_id, "quantity": 1}],\n    timeout=30,\n)\nvariant_id = cart.json()["items"][0]["variant_id"]\n\n# A live quote is required before checkout: it re-prices against the merchant.\nquote = requests.post(\n    f"{API_BASE}/quotes/preview",\n    headers={"X-API-Key": API_KEY},\n    json={\n        "merchant_id": MERCHANT_ID,\n        "items": [{"product_id": product_id, "variant_id": variant_id, "quantity": 1}],\n    },\n    timeout=30,\n)\nquote_id = quote.json()["quote_id"]\n\nintent = requests.post(\n    f"{API_BASE}/checkout/intents",\n    headers={"X-API-Key": API_KEY},\n    json={\n        "quote_id": quote_id,\n        "items": [{\n            "product_id": product_id,\n            "variant_id": variant_id,\n            "merchant_id": MERCHANT_ID,\n            "quantity": 1,\n        }],\n        "return_url": "https://developer.pivota.cc/return",\n        "buyer_ref": "guest:YOUR_UUID",\n    },\n    timeout=30,\n)\nprint(intent.json()["checkout_url"])`,
-  },
-  typescript: {
-    install: 'npm install pivota-agent axios',
-    quickstart: `import axios from 'axios';\nimport { PivotaAgentClient } from 'pivota-agent';\n\nconst API_BASE = '${API_BASE}';\nconst API_KEY = 'YOUR_API_KEY';\nconst MERCHANT_ID = 'merch_xxx';\n\nconst client = new PivotaAgentClient({ apiKey: API_KEY, baseUrl: API_BASE });\nconst search = await client.searchProducts({ query: 'coffee mug', merchant_id: MERCHANT_ID, limit: 5 });\nconst productId = search.products[0].id;\n\nconst cart = await axios.post(\n  \`${API_BASE}/cart/validate?merchant_id=\${MERCHANT_ID}&shipping_country=US\`,\n  [{ product_id: productId, quantity: 1 }],\n  { headers: { 'X-API-Key': API_KEY } },\n);\n\nconst variantId = cart.data.items[0].variant_id;\n\n// A live quote is required before checkout: it re-prices against the merchant.\nconst quote = await axios.post(\n  \`${API_BASE}/quotes/preview\`,\n  { merchant_id: MERCHANT_ID, items: [{ product_id: productId, variant_id: variantId, quantity: 1 }] },\n  { headers: { 'X-API-Key': API_KEY } },\n);\n\nconst intent = await axios.post(\n  \`${API_BASE}/checkout/intents\`,\n  {\n    quote_id: quote.data.quote_id,\n    items: [{ product_id: productId, variant_id: variantId, merchant_id: MERCHANT_ID, quantity: 1 }],\n    return_url: 'https://developer.pivota.cc/return',\n    buyer_ref: 'guest:YOUR_UUID',\n  },\n  { headers: { 'X-API-Key': API_KEY } },\n);\n\nconsole.log(intent.data.checkout_url);`,
-  },
-};
 
 const REST_EXAMPLES = {
   auth: `curl ${API_BASE}/merchants \\\n  -H "X-API-Key: YOUR_API_KEY"`,
@@ -44,21 +35,48 @@ const REST_EXAMPLES = {
  * Partner sandbox: a separate deployment with a copy of the catalog, where purchases are simulated
  * through our payment partner's sandbox. Every fact on the Sandbox tab was checked against the live
  * sandbox. Do not name the payment partner on this page, and keep test card numbers out of this
- * public repo: partners get them in the guide Pivota sends.
+ * public repo. Link to the signed-in sandbox for the official test card reference.
  */
 const SANDBOX_MCP_URL = 'https://sandbox.mcp.pivota.cc/mcp';
 const SANDBOX_BUYER_PAGES = 'https://sandbox.agenpaz.com';
 const PRODUCTION_MCP_URL = 'https://commerce.mcp.pivota.cc/mcp';
 
 const SANDBOX_EXAMPLES = {
+  python: `import json, os, re
+from http.client import HTTPSConnection
+
+key = os.environ["SANDBOX_AGENT_KEY"]
+if not re.fullmatch(r"ak_test_[0-9a-f]{64}", key):
+    raise ValueError("Use a sandbox key")
+request = {
+    "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+    "params": {"name": "search_catalog",
+               "arguments": {"query": "niacinamide serum", "market": "US"}}
+}
+client = HTTPSConnection("sandbox.mcp.pivota.cc", timeout=45)
+try:
+    client.request("POST", "/mcp", json.dumps(request),
+                   {"Content-Type": "application/json", "X-Agent-API-Key": key})
+    response = client.getresponse()
+    if response.status != 200:
+        raise RuntimeError(f"HTTP {response.status}")
+    rpc = json.load(response)
+finally:
+    client.close()
+
+result = rpc.get("result") or {}
+if rpc.get("error") or result.get("isError") or result.get("_meta", {}).get("sandbox") is not True:
+    raise RuntimeError("Could not verify a sandbox result")
+payload = json.loads(result["content"][0]["text"])
+print(len(payload["products"]), "products")`,
   toolsList: `curl -sS ${SANDBOX_MCP_URL} \\
   -H "Content-Type: application/json" \\
-  -H "X-Agent-API-Key: ak_test_YOUR_KEY" \\
+  -H "X-Agent-API-Key: $SANDBOX_AGENT_KEY" \\
   --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`,
   startPurchase: `curl -sS ${SANDBOX_MCP_URL} \\
   -H "Content-Type: application/json" \\
-  -H "X-Agent-API-Key: ak_test_YOUR_KEY" \\
-  -H "X-Agent-User-JWT: YOUR_BUYER_TOKEN" \\
+  -H "X-Agent-API-Key: $SANDBOX_AGENT_KEY" \\
+  -H "X-Agent-User-JWT: $PIVOTA_BUYER_JWT" \\
   --data '{"jsonrpc":"2.0","id":3,"method":"tools/call",
     "params":{"name":"start_purchase","arguments":{
       "idempotency_key":"YOUR_UNIQUE_KEY",
@@ -72,7 +90,7 @@ const SANDBOX_EXAMPLES = {
       "customer_email":"buyer@example.com",
       "shipping_address":{
         "name":"Alex Doe",
-        "phone":"+1 555 0100",
+        "phone":"+14155550123",
         "address_line1":"123 Main St",
         "city":"San Francisco",
         "state":"CA",
@@ -80,7 +98,7 @@ const SANDBOX_EXAMPLES = {
         "country":"US"}}}}'`,
 };
 
-const SANDBOX_ORDER_STATES = ['routing', 'needs_payment_method', 'locking', 'awaiting_buyer_authorization', 'completed'];
+const SANDBOX_ORDER_STATES = ['routing', 'needs_payment_method', 'locking', 'awaiting_buyer_authorization', 'placing', 'completed'];
 
 function InlineCode({ children }: { children: React.ReactNode }) {
   return <code className="rounded bg-white px-1.5 py-1 font-mono text-xs text-[var(--portal-fg)]">{children}</code>;
@@ -130,7 +148,7 @@ const STANDARD_AUDIENCE_LABELS = {
 export default function DocsPage() {
   const router = useRouter();
   const [selectedTab, setSelectedTab] = useState('quickstart');
-  const [selectedLanguage, setSelectedLanguage] = useState<'python' | 'typescript'>('python');
+  const sandboxTab = SANDBOX_ENABLED && (selectedTab === 'sandbox' || selectedTab === 'quickstart');
   const [integrationStatus, setIntegrationStatus] = useState<any>(null);
   const [developerEndpoints, setDeveloperEndpoints] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -139,7 +157,8 @@ export default function DocsPage() {
   useEffect(() => {
     const token = localStorage.getItem('agent_token');
     if (!token) {
-      router.push('/login');
+      const sandbox = SANDBOX_ENABLED && window.location.search === '?tab=sandbox';
+      router.replace(sandbox ? '/login?next=sandbox-docs' : '/login');
       return;
     }
 
@@ -236,10 +255,10 @@ export default function DocsPage() {
     <div className="min-h-screen bg-transparent">
       <PageHeader
         title="Docs"
-        description="Quickstart, SDK usage, REST patterns, webhook verification, standards guidance, and runtime-derived endpoint reference."
-        badge={<StatusBadge tone="production">Production</StatusBadge>}
+        description="Start with a search. Compare offers with MerchPaz, then request buyer approval with AgenPaz."
+        badge={sandboxTab ? <StatusBadge tone="info">Sandbox</StatusBadge> : <StatusBadge tone="neutral">Integration</StatusBadge>}
         meta={
-          loading ? (
+          sandboxTab ? null : loading ? (
             <StatusBadge tone="neutral">Loading status</StatusBadge>
           ) : integrationUnavailable ? (
             <StatusBadge tone="warning">Status unavailable</StatusBadge>
@@ -252,50 +271,51 @@ export default function DocsPage() {
         actions={
           <>
             <Link
-              href="/api-keys"
+              href={sandboxTab ? "/sandbox" : "/api-keys"}
               className="inline-flex items-center gap-2 rounded-xl bg-[var(--portal-accent)] px-4 py-2.5 text-sm font-medium text-white hover:bg-[var(--portal-accent-strong)]"
             >
               <KeyRound className="h-4 w-4" />
-              <span>Manage API keys</span>
+              <span>{sandboxTab ? "Open sandbox" : "Manage API keys"}</span>
             </Link>
-            <button
+            {!sandboxTab && <button
               onClick={() => void loadDocsState()}
               className="inline-flex items-center gap-2 rounded-xl border border-[var(--portal-border-strong)] bg-[var(--portal-surface)] px-3 py-2 text-sm font-medium text-[var(--portal-fg-muted)] hover:bg-[var(--portal-surface-muted)]"
             >
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
-            </button>
+            </button>}
           </>
         }
       />
 
       <div className="space-y-6 px-6 py-6">
-        {integrationUnavailable ? (
-          <InlineNotice tone="warning" title="Integration status is temporarily unavailable">
-            The docs content below is still usable, but live integration status could not be loaded from the backend.
-          </InlineNotice>
-        ) : null}
+        {!sandboxTab && <>
+          {integrationUnavailable ? (
+            <InlineNotice tone="warning" title="Integration status is temporarily unavailable">
+              The docs content below is still usable, but live integration status could not be loaded from the backend.
+            </InlineNotice>
+          ) : null}
 
-        <div className="grid gap-4 md:grid-cols-3">
-          {docsMetrics.map((metric) => (
-            <MetricCard
-              key={metric.label}
-              label={metric.label}
-              value={metric.value}
-              hint={metric.hint}
-              tone={metric.tone}
-              icon={metric.icon}
-            />
-          ))}
-        </div>
-
+          <div className="grid gap-4 md:grid-cols-3">
+            {docsMetrics.map((metric) => (
+              <MetricCard
+                key={metric.label}
+                label={metric.label}
+                value={metric.value}
+                hint={metric.hint}
+                tone={metric.tone}
+                icon={metric.icon}
+              />
+            ))}
+          </div>
+        </>}
         <ConsoleTabs
           items={[
             { id: 'quickstart', label: 'Quickstart', icon: <BookOpen className="h-4 w-4" /> },
             { id: 'sandbox', label: 'Sandbox', icon: <FlaskConical className="h-4 w-4" /> },
-            { id: 'sdk', label: 'SDK', icon: <Package className="h-4 w-4" /> },
+            { id: 'sdk', label: 'SDK & starter', icon: <Package className="h-4 w-4" /> },
             { id: 'api', label: 'REST API', icon: <Braces className="h-4 w-4" /> },
-            { id: 'mcp', label: 'Agent doors (UCP / MCP)', icon: <Cable className="h-4 w-4" /> },
+            { id: 'mcp', label: 'MCP & UCP', icon: <Cable className="h-4 w-4" /> },
             { id: 'standards', label: 'Standards & Protocols', icon: <Globe2 className="h-4 w-4" /> },
             { id: 'reference', label: 'API Reference', icon: <FileCode2 className="h-4 w-4" /> },
           ]}
@@ -303,7 +323,36 @@ export default function DocsPage() {
           onChange={handleTabChange}
         />
 
-        {selectedTab === 'quickstart' ? (
+        {selectedTab === 'quickstart' && SANDBOX_ENABLED ? (
+          <div className="grid gap-5 xl:grid-cols-2">
+            <SurfaceCard className="p-5">
+              <SectionHeader title="Test your integration" description="Use a separate key for all sandbox calls." />
+              <ol className="mt-4 space-y-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
+                <li><Link href="/sandbox" className="font-medium text-[var(--portal-accent)]">1. Set up your sandbox</Link>
+                  <p>Save the test key when it appears. {SANDBOX_BROWSER_SEARCH && 'Select Run test search. '}For the terminal, set SANDBOX_AGENT_KEY locally.</p>
+                </li>
+                <li><a href={merchGuide} className="font-medium text-[var(--portal-accent)]">2. Compare offers with MerchPaz</a>
+                  <p>Use get_offers to compare sellers for the same item. <a className="underline" href={referralDemo}>Practice a referral</a> without generating earnings.</p>
+                </li>
+                <li><a href={purchaseGuide} className="font-medium text-[var(--portal-accent)]">3. Simulate a purchase with AgenPaz</a>
+                  <p>Choose Find test item in the sandbox. Register a test issuer, have the buyer approve and check get_order for completed.</p>
+                </li>
+                <li><Link href="/sandbox#go-live" className="font-medium text-[var(--portal-accent)]">4. Request live access</Link>
+                  <p>Production checkout requires a separate review. The pilot supports approved stores, US shipping and USD payments.</p>
+                </li>
+              </ol>
+            </SurfaceCard>
+            <SurfaceCard className="min-w-0 p-5">
+              <SectionHeader title="Search the sandbox" description="This read-only call needs your test key. No buyer token is required." />
+              <div className="mt-4"><CodePanel code={SANDBOX_SEARCH_CURL} language="curl" /></div>
+              <p className="mt-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
+                Check for an RPC error or <InlineCode>result.isError</InlineCode> even on HTTP 200.
+                Confirm <InlineCode>result._meta.sandbox</InlineCode> is true.
+                Parse the JSON in <InlineCode>result.content[0].text</InlineCode> to read the products.
+              </p>
+            </SurfaceCard>
+          </div>
+        ) : selectedTab === 'quickstart' ? (
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
             <SurfaceCard className="p-5">
               <SectionHeader
@@ -345,13 +394,13 @@ export default function DocsPage() {
           <div className="space-y-6">
             <SurfaceCard className="p-5">
               <SectionHeader
-                title="Partner sandbox"
+                title="AgenPaz sandbox"
                 description="Build and test a full purchase before you touch production."
                 action={<StatusBadge tone="warning">Simulated purchases</StatusBadge>}
               />
               <p className="mt-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
                 {SANDBOX_ENABLED ? (
-                  <>Test MCP calls against a copy of the catalog. No card is charged and no order reaches a store. A successful <InlineCode>search_catalog</InlineCode> call returns products with <InlineCode>result._meta.sandbox</InlineCode> set to <InlineCode>true</InlineCode>.</>
+                  <><a className="underline" href={purchaseGuide}>Try the sample buyer and checkout tutorial.</a> Test MCP calls against a copy of the catalog. No card is charged and no order reaches a store. A successful <InlineCode>search_catalog</InlineCode> call returns products with <InlineCode>result._meta.sandbox</InlineCode> set to <InlineCode>true</InlineCode>.</>
                 ) : (
                   <>The Pivota partner sandbox runs the same MCP calls as production against a copy of our catalog. Purchases run end to end but are simulated: no card is charged, no store order is placed, and sandbox tool results carry <InlineCode>_meta.sandbox: true</InlineCode>.</>
                 )}
@@ -435,13 +484,13 @@ export default function DocsPage() {
                 <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Claims</p>
                   <p className="mt-2">
-                    <InlineCode>iss</InlineCode> and <InlineCode>aud</InlineCode> exactly as registered; <InlineCode>iat</InlineCode> and <InlineCode>exp</InlineCode> set.
+                    <InlineCode>iss</InlineCode> and <InlineCode>aud</InlineCode> must match your registration. Set <InlineCode>iat</InlineCode> and <InlineCode>exp</InlineCode>.
                   </p>
                 </div>
                 <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Buyer id</p>
                   <p className="mt-2">
-                    <InlineCode>sub</InlineCode> is the stable buyer id: one buyer, one <InlineCode>sub</InlineCode>.
+                    Keep <InlineCode>sub</InlineCode> stable per buyer. Sign a session ID in <InlineCode>sid</InlineCode> and reuse it for all calls on this order.
                   </p>
                 </div>
                 <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
@@ -461,9 +510,10 @@ export default function DocsPage() {
                 />
                 <div className="mt-5 space-y-3">
                   <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Step 1 · search_catalog</p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Step 1 · Choose a test item</p>
                     <p className="mt-2">
-                      Only stores enabled for checkout in the sandbox are buyable: a set of US stores. Other stores are referral-only; for them, the best offer from <InlineCode>get_offers</InlineCode> shows <InlineCode>purchase_route</InlineCode> <InlineCode>affiliate_outbound</InlineCode>.
+                      {SANDBOX_ENABLED && <>Use <Link href="/sandbox" className="underline">Find test item</Link> for a verified US example. </>}
+                      Compare prices with <InlineCode>get_offers</InlineCode>. A referral link marked <InlineCode>affiliate_outbound</InlineCode> opens a store. Never follow that link for a simulation.
                     </p>
                   </div>
                   <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
@@ -478,7 +528,7 @@ export default function DocsPage() {
                       Send <InlineCode>idempotency_key</InlineCode>, <InlineCode>merchant_id</InlineCode>, <InlineCode>product_id</InlineCode>, <InlineCode>quantity</InlineCode>, <InlineCode>expected_unit_price_minor</InlineCode>, <InlineCode>expected_currency</InlineCode>, <InlineCode>consent_version</InlineCode>, <InlineCode>customer_email</InlineCode> and <InlineCode>shipping_address</InlineCode> (<InlineCode>name</InlineCode>, <InlineCode>phone</InlineCode>, <InlineCode>address_line1</InlineCode>, <InlineCode>city</InlineCode>, <InlineCode>state</InlineCode>, <InlineCode>postal_code</InlineCode>, <InlineCode>country</InlineCode>).
                     </p>
                     <p className="mt-2">
-                      <InlineCode>variant_id</InlineCode> is required when <InlineCode>get_product</InlineCode> lists more than one variant: send that variant&apos;s id, a digit string. <InlineCode>consent_version</InlineCode> is a short tag, at most 32 characters, naming the version of <em>your</em> purchase terms the buyer accepted; it is recorded with the purchase.
+                      <InlineCode>variant_id</InlineCode> is required when <InlineCode>get_product</InlineCode> lists more than one variant: send that variant&apos;s id, a digit string. <InlineCode>consent_version</InlineCode> is a short tag, at most 32 characters, naming the version of <em>your</em> purchase terms the buyer accepted; it is recorded with the purchase. Reuse an idempotency key only for an identical retry. Save the returned order ID.
                     </p>
                   </div>
                   <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
@@ -522,11 +572,11 @@ export default function DocsPage() {
                   </div>
                   <div className="mt-4 space-y-3">
                     {[
-                      <>A completed sandbox purchase has no store order id.</>,
+                      <>Only a completed order confirms success. A sandbox purchase has no store order ID.</>,
                       <>
                         <InlineCode>get_order</InlineCode> reports <InlineCode>our_price</InlineCode>, <InlineCode>quoted_total</InlineCode>, <InlineCode>shipping</InlineCode>, <InlineCode>tax</InlineCode> and <InlineCode>final_total</InlineCode>. Shipping can exceed the item price.
                       </>,
-                      <>The first call after a quiet period can take up to 30 seconds. Set client timeouts to match.</>,
+                      <>A cold search can take over 30 seconds. Allow at least 45 seconds for search. Retry a timeout once.</>,
                     ].map((item, index) => (
                       <div key={index} className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
                         {item}
@@ -541,17 +591,19 @@ export default function DocsPage() {
               <SurfaceCard className="p-5">
                 <SectionHeader title="Sandbox test cards and one-time code" description="For the card setup page." />
                 <p className="mt-5 text-sm leading-6 text-[var(--portal-fg-muted)]">
-                  Use the sandbox test cards and one-time code from the <a className="underline" href="mailto:contact@pivota.cc?subject=Sandbox%20test%20card%20guide">Pivota test guide</a>. A returning buyer may be asked only for a passkey; a new buyer or a new device may be asked for a one-time code first.
+                  {SANDBOX_ENABLED
+                    ? <>Open the <Link href="/sandbox#test-card" className="underline">test card guide</Link> in your sandbox. Use only the supplied test card and code.</>
+                    : <>Email us for the <a className="underline" href="mailto:contact@pivota.cc?subject=Sandbox%20test%20card%20guide">Pivota test guide</a>.</>} A returning buyer may be asked only for a passkey; a new buyer or a new device may be asked for a one-time code first.
                 </p>
               </SurfaceCard>
 
               <SurfaceCard className="p-5">
-                <SectionHeader title="Go live" description="When the sandbox purchase works, production is the same calls with three changes." />
+                <SectionHeader title="Go live" description="The pilot is by invitation for approved agents and stores, US shipping and USD payments." />
                 <div className="mt-5 space-y-3">
                   {[
                     {
                       label: 'Before you switch',
-                      body: <>Verify that <InlineCode>get_order</InlineCode> reports <InlineCode>completed</InlineCode>. Production purchasing requires separate access.</>,
+                      body: <>Verify that <InlineCode>get_order</InlineCode> reports <InlineCode>completed</InlineCode>. <a href={activationRequest} className="underline">Request live checkout access</a> before sending real orders.</>,
                     },
                     {
                       label: 'Key',
@@ -615,50 +667,29 @@ export default function DocsPage() {
         ) : null}
 
         {selectedTab === 'sdk' ? (
-          <div className="space-y-6">
-            <div className="inline-flex gap-2 rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface)] p-1">
-              {(['python', 'typescript'] as const).map((language) => (
-                <button
-                  key={language}
-                  onClick={() => setSelectedLanguage(language)}
-                  className={`rounded-xl px-3.5 py-2 text-sm font-medium ${selectedLanguage === language ? 'bg-[var(--portal-accent)] text-white' : 'text-[var(--portal-fg-muted)] hover:bg-[var(--portal-surface-muted)] hover:text-[var(--portal-fg)]'}`}
-                >
-                  {language === 'python' ? 'Python' : 'TypeScript'}
-                </button>
-              ))}
-            </div>
-
-            <div className="grid gap-4 xl:grid-cols-2">
-              <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Published package</p>
-                <p className="mt-2 font-mono text-sm text-[var(--portal-fg)]">pivota-agent</p>
-                <p className="mt-2 text-sm text-[var(--portal-fg-muted)]">
-                  Use the published package name above. Older references to <code className="rounded bg-white px-1.5 py-1 font-mono text-xs text-[var(--portal-fg)]">pivota-agent-sdk</code> or <code className="rounded bg-white px-1.5 py-1 font-mono text-xs text-[var(--portal-fg)]">@pivota/agent-sdk</code> should be treated as outdated.
-                </p>
+          <div className="space-y-4">
+            <InlineNotice tone="warning" title="Legacy packages">
+              The PyPI package <InlineCode>pivota-agent</InlineCode> is unmaintained and points to a retired host.
+              Use direct API calls for new integrations.
+            </InlineNotice>
+            {SANDBOX_ENABLED && <SurfaceCard className="p-5">
+              <SectionHeader title="Node.js starter" description="Use Node.js 20 or newer. Download and review the script, then run it in a private directory." />
+              <div className="my-4 flex flex-wrap gap-4 text-sm">
+                <a className="underline" href={starter}>Download pivota-sandbox.mjs</a>
+                <a className="underline" href={purchaseGuide}>Follow the buyer and checkout tutorial</a>
               </div>
-              <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">SDK scope</p>
-                <p className="mt-2 text-sm text-[var(--portal-fg-muted)]">
-                  The SDK is a convenience wrapper around the same production REST API and API key flow. It is real and usable, but it does not replace the REST contract or add separate control-plane capabilities.
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)]">
-              <SurfaceCard className="p-5">
-                <SectionHeader title="Install" description="Use the supported SDK package for your runtime." />
-                <div className="mt-5">
-                  <CodePanel code={SDK_EXAMPLES[selectedLanguage].install} language="shell" />
-                </div>
-              </SurfaceCard>
-
-              <SurfaceCard className="p-5">
-                <SectionHeader title="SDK quickstart" description="Search, validate, quote, then create a hosted checkout session for one merchant. This is the REST lane; its quotes and checkouts do not carry over to the MCP doors." />
-                <div className="mt-5">
-                  <CodePanel code={SDK_EXAMPLES[selectedLanguage].quickstart} language={selectedLanguage} />
-                </div>
-              </SurfaceCard>
-            </div>
+              <CodePanel code="node pivota-sandbox.mjs init" language="shell" />
+              <p className="mt-4 text-sm">Host only <InlineCode>pivota-sandbox.jwks.json</InlineCode> over HTTPS.
+                Register the printed issuer and audience in <Link className="underline" href="/sandbox">Sandbox</Link>. Keep private keys local.</p>
+            </SurfaceCard>}
+            {SANDBOX_ENABLED && <SurfaceCard className="min-w-0 p-5">
+              <SectionHeader title="Python sandbox search" description="Use Python 3 and set SANDBOX_AGENT_KEY locally. This read-only example uses the standard library." />
+              <div className="mt-4"><CodePanel code={SANDBOX_EXAMPLES.python} language="python" /></div>
+            </SurfaceCard>}
+            <SurfaceCard className="p-5">
+              <SectionHeader title="Production REST" description="For approved production integrations, start with the documented REST requests." />
+              <button type="button" className="mt-3 text-sm underline" onClick={() => handleTabChange('api')}>View REST API</button>
+            </SurfaceCard>
           </div>
         ) : null}
 

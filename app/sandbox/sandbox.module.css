@@ -96,5 +96,19 @@
   .credential .button { padding: 5px 8px; }
   .credential code { font-size: 12px; }
   .primary, .button { min-height: 40px; }
-  .sidebar { gap: 0; }
+  .sidebar { gap: 16px; }
 }
+.item {
+  padding: 12px 14px; border: 1px solid var(--portal-border); background: var(--portal-surface-muted);
+  border-radius: 8px; width: 100%; font-size: 13px;
+}
+.item pre { padding: 0; }
+.item strong { font-weight: 600; }
+.checklist { display: grid; gap: 7px; }
+.checklist li { display: flex; gap: 8px; align-items: center; }
+.checklist svg { color: #0f604b; }
+.checklist span { width: 14px; height: 14px; border: 1px solid var(--portal-border-strong); border-radius: 50%; }
+.guide { padding: 12px 14px; background: var(--portal-surface-muted); width: 100%; border-radius: 8px; font-size: 13px; }
+.guide .row { gap: 6px 16px; }
+.guide strong { font-weight: 600; }
+.guide p { margin-top: 4px; }

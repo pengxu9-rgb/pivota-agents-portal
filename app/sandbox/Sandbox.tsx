@@ -8,7 +8,8 @@ import {
   createSandboxApi, SandboxError, type SandboxApi, type SandboxCreated,
   type SandboxKeyList, type SandboxReadiness,
 } from '@/lib/sandbox-api';
-import { consumeSandboxSetup } from '@/lib/sandbox-entry';
+import { activationGuide, activationRequest, referralDemo } from '@/lib/developer-journey';
+import { consumeSandboxSetup, sandboxSignIn } from '@/lib/sandbox-entry';
 import { CatalogTest, CopyButton, Secret } from './Controls';
 import Checkout from './Checkout';
 import s from './sandbox.module.css';
@@ -50,7 +51,7 @@ export default function Sandbox() {
     const id = localStorage.getItem('agent_id');
     const token = localStorage.getItem('agent_token');
     if (!id || !token) {
-      router.replace('/login?next=sandbox');
+      router.replace(sandboxSignIn(window.location.hash));
       return;
     }
     setSession({ id, api: createSandboxApi(id, token) });
@@ -82,6 +83,17 @@ function Workspace({ id, api }: { id: string; api: SandboxApi }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
+  const [searched, setSearched] = useState(false);
+
+  const mounted = agent === null || !!ready;
+  // The authenticated controls mount after the browser's initial fragment scroll.
+  useEffect(() => {
+    if (!mounted) return;
+    const hash = window.location.hash;
+    if (hash === '#test-card' || hash === '#go-live') {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'center' });
+    }
+  }, [mounted]);
 
   async function run(operation: () => Promise<void>) {
     if (locked.current) return;
@@ -94,7 +106,7 @@ function Workspace({ id, api }: { id: string; api: SandboxApi }) {
     } catch (e) {
       if (e instanceof SandboxError && e.status === 401) {
         setIssued(null);
-        router.replace('/login?next=sandbox');
+        router.replace(sandboxSignIn(window.location.hash));
       } else {
         setError(message(e));
       }
@@ -154,7 +166,7 @@ function Workspace({ id, api }: { id: string; api: SandboxApi }) {
     <header className={s.header}>
       <div>
         <div className={s.row}><h1>Sandbox</h1><span className={s.badge}><FlaskConical /> Test mode</span></div>
-        <p>Try a catalog search and simulate checkout. No charges or live orders.</p>
+        <p>Compare offers with MerchPaz and test buyer approval with AgenPaz. No charges or live orders.</p>
       </div>
       <Link className={s.link} href="/docs?tab=sandbox" target="_blank" rel="noopener">Sandbox guide <ArrowUpRight /></Link>
     </header>
@@ -177,13 +189,13 @@ function Workspace({ id, api }: { id: string; api: SandboxApi }) {
               hasKey ? <p>Use a saved <code>ak_test_</code> key. If you lost it, create a replacement and revoke the old key.</p> :
               keys ? <><p>You have no active test keys.</p>{createButton}</> : <p>Refresh to check your keys.</p>}
           </Step>
-          <Step index={2} title="Search the catalog">
-            {hasKey ? <CatalogTest key={activeKeys.map(key => key.key_id).join(',')} secret={issued?.key} /> :
+          <Step index={2} title="Search with MerchPaz" done={searched}>
+            {hasKey ? <CatalogTest key={activeKeys.map(key => key.key_id).join(',')} secret={issued?.key} onSearch={() => setSearched(true)} /> :
               <p>Use a test key to run your first <code>search_catalog</code> call.</p>}
           </Step>
-          <Step index={3} title="Simulate checkout" done={ready?.test_purchase_completed}>
+          <Step index={3} title="Simulate checkout with AgenPaz" done={ready?.test_purchase_completed}>
             {agent ? <Checkout api={api} ready={ready} busy={busy} run={op => void run(op)} refresh={refresh} /> :
-              <p>Register a buyer issuer, approve a test order in AgenPaz and verify the result.</p>}
+              <p id="test-card">Set up your sandbox to access the test card guide, register a buyer issuer and approve a test order.</p>}
           </Step>
         </div>
 
@@ -218,10 +230,23 @@ function Workspace({ id, api }: { id: string; api: SandboxApi }) {
               {issued ? <p>Save and clear your new key before creating another.</p> : atLimit && <p>Revoke an unused key to free a slot.</p>}
             </div>}
           </section>
-          <section className={s.asideBlock}>
-            <h2><KeyRound /> Production access</h2>
-            <p>Live keys can place real orders. Keep them out of your sandbox.</p>
-            <Link className={s.link} href="/api-keys">Production keys <ArrowRight /></Link>
+          <section className={s.panel}>
+            <div className={s.asideBlock}>
+              <h2>Test a referral</h2>
+              <p>See how MerchPaz credits a qualifying sale. This practice example creates no earnings.</p>
+              <a href={referralDemo} className={s.link} target="_blank" rel="noopener noreferrer">Try the CPS demo <ArrowUpRight /></a>
+            </div>
+            <div className={s.asideBlock} id="go-live">
+              <h2><KeyRound /> Live checkout</h2>
+              <p>Invitation only for approved agents and stores. The pilot supports US shipping and USD payments.</p>
+              <ul className={s.checklist}>
+                <li>{ready?.issuer_registered ? <Check aria-label="Complete" /> : <span />} Test issuer registered</li>
+                <li>{ready?.test_purchase_completed ? <Check aria-label="Complete" /> : <span />} Simulated purchase complete</li>
+              </ul>
+              <p>Request a partner review by email. You’ll need a separate production key and issuer for live purchases.</p>
+              <a className={s.button} href={activationRequest}>Request live access <ArrowRight /></a>
+              <a className={s.link} href={activationGuide} target="_blank" rel="noopener noreferrer">Review activation steps <ArrowUpRight /></a>
+            </div>
           </section>
         </aside>
       </div>}
