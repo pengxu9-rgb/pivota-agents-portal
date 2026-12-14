@@ -608,6 +608,8 @@ class AgentApiClient {
       
       // Store tokens - backend returns: {success, token, agent, api_key}
       if (data.success && data.token) {
+        // Never carry the previous app's live credential into a new login.
+        if (this.getStoredAgentId() !== data.agent.agent_id) localStorage.removeItem('agent_api_key');
         localStorage.setItem('agent_token', data.token);
         localStorage.setItem('agent_user', JSON.stringify(data.agent));
         localStorage.setItem('agent_id', data.agent.agent_id);

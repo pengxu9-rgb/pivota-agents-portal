@@ -15,6 +15,7 @@ import StatusBadge from '@/components/portal/StatusBadge';
 import SurfaceCard from '@/components/portal/SurfaceCard';
 import { agentApi } from '@/lib/api-client';
 import { API_CONFIG } from '@/lib/config';
+import { SANDBOX_ENABLED } from '@/lib/features';
 import { developerStandards } from '@/lib/developer-standards';
 import { DOOR_EXAMPLES, FIRST_CALL, OAUTH_METADATA_URL, UCP_RESOURCE, agentDoors } from '@/lib/agent-doors';
 import { logError } from '@/lib/safe-log';
@@ -349,7 +350,11 @@ export default function DocsPage() {
                 action={<StatusBadge tone="warning">Simulated purchases</StatusBadge>}
               />
               <p className="mt-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
-                The Pivota partner sandbox runs the same MCP calls as production against a copy of our catalog. Purchases run end to end but are simulated: no card is charged, no store order is placed, and every answer carries <InlineCode>_meta.sandbox: true</InlineCode>.
+                {SANDBOX_ENABLED ? (
+                  <>Test MCP calls against a copy of the catalog. No card is charged and no order reaches a store. A successful <InlineCode>search_catalog</InlineCode> call returns products with <InlineCode>result._meta.sandbox</InlineCode> set to <InlineCode>true</InlineCode>.</>
+                ) : (
+                  <>The Pivota partner sandbox runs the same MCP calls as production against a copy of our catalog. Purchases run end to end but are simulated: no card is charged, no store order is placed, and sandbox tool results carry <InlineCode>_meta.sandbox: true</InlineCode>.</>
+                )}
               </p>
               <div className="mt-5 grid gap-3 xl:grid-cols-2">
                 <InlineNotice tone="warning" title="Send the buyer's shipping address in start_purchase">
@@ -363,18 +368,29 @@ export default function DocsPage() {
 
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
               <SurfaceCard className="p-5">
-                <SectionHeader title="What you need first" description="Two things, both set up with Pivota before your first call." />
+                <SectionHeader
+                  title="What you need first"
+                  description={SANDBOX_ENABLED ? 'Start with a key for search. Add buyer identity when you test checkout.' : 'Two things, both set up with Pivota before your first call.'}
+                />
                 <div className="mt-5 space-y-3">
                   <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
                     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Sandbox agent and key</p>
                     <p className="mt-2">
-                      A sandbox agent id and an <InlineCode>ak_test_</InlineCode> key (<InlineCode>ak_test_</InlineCode> plus 64 hex characters). Pivota sends you both.
+                      {SANDBOX_ENABLED ? (
+                        <><Link href="/sandbox" className="font-medium text-[var(--portal-accent)]">Open sandbox</Link> to set up your test agent. Save the <InlineCode>ak_test_</InlineCode> key when it appears. The portal shows it only once.</>
+                      ) : (
+                        <>A sandbox agent id and an <InlineCode>ak_test_</InlineCode> key (<InlineCode>ak_test_</InlineCode> plus 64 hex characters). Pivota sends you both.</>
+                      )}
                     </p>
                   </div>
                   <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Your buyer-token issuer, registered by us</p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">{SANDBOX_ENABLED ? 'Buyer identity for checkout' : 'Your buyer-token issuer, registered by us'}</p>
                     <p className="mt-2">
-                      Send us <InlineCode>issuer</InlineCode> (exactly your tokens&apos; <InlineCode>iss</InlineCode>), <InlineCode>jwks_uri</InlineCode> (https) and <InlineCode>audience</InlineCode>. There is no portal sign-in for the sandbox, so we register it for you. Use a separate signing key for the sandbox if you can.
+                      {SANDBOX_ENABLED ? (
+                        <>In <Link href="/sandbox" className="font-medium text-[var(--portal-accent)]">Sandbox</Link>, register your issuer, public HTTPS JWKS URL and audience. Match the buyer token’s <InlineCode>iss</InlineCode> and <InlineCode>aud</InlineCode> exactly. Use a separate signing key for tests.</>
+                      ) : (
+                        <>Send us <InlineCode>issuer</InlineCode> (exactly your tokens&apos; <InlineCode>iss</InlineCode>), <InlineCode>jwks_uri</InlineCode> (https) and <InlineCode>audience</InlineCode>. There is no portal sign-in for the sandbox, so we register it for you. Use a separate signing key for the sandbox if you can.</>
+                      )}
                     </p>
                   </div>
                 </div>
@@ -396,7 +412,7 @@ export default function DocsPage() {
                       Send the key on every call as <InlineCode>X-Agent-API-Key: &lt;key&gt;</InlineCode> or <InlineCode>Authorization: Bearer &lt;key&gt;</InlineCode>. <InlineCode>x-api-key</InlineCode> is refused with 401.
                     </p>
                     <p className="mt-2">
-                      The sandbox accepts only <InlineCode>ak_test_</InlineCode> keys. <InlineCode>ak_live_</InlineCode> keys are refused there, and test keys are refused in production.
+                      The sandbox accepts only <InlineCode>ak_test_</InlineCode> keys. <InlineCode>ak_live_</InlineCode> keys are refused there, and keys issued in the isolated sandbox are refused in production.
                     </p>
                   </div>
                 </div>
@@ -414,7 +430,7 @@ export default function DocsPage() {
               <div className="mt-5 grid gap-3 xl:grid-cols-4">
                 <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Signing</p>
-                  <p className="mt-2">An asymmetric key: RS256, ES256, RSA-PSS or EdDSA.</p>
+                  <p className="mt-2">Use a registered signing algorithm. The portal defaults to RS256 and ES256. Include a matching kid for a JWKS with multiple keys.</p>
                 </div>
                 <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Claims</p>
@@ -525,7 +541,7 @@ export default function DocsPage() {
               <SurfaceCard className="p-5">
                 <SectionHeader title="Sandbox test cards and one-time code" description="For the card setup page." />
                 <p className="mt-5 text-sm leading-6 text-[var(--portal-fg-muted)]">
-                  Use the sandbox test cards and the sandbox one-time code in the guide Pivota sends you. A returning buyer may be asked only for a passkey; a new buyer or a new device may be asked for a one-time code first.
+                  Use the sandbox test cards and one-time code from the <a className="underline" href="mailto:contact@pivota.cc?subject=Sandbox%20test%20card%20guide">Pivota test guide</a>. A returning buyer may be asked only for a passkey; a new buyer or a new device may be asked for a one-time code first.
                 </p>
               </SurfaceCard>
 
@@ -535,7 +551,7 @@ export default function DocsPage() {
                   {[
                     {
                       label: 'Before you switch',
-                      body: <>Complete one sandbox purchase end to end, until <InlineCode>get_order</InlineCode> reports <InlineCode>completed</InlineCode>.</>,
+                      body: <>Verify that <InlineCode>get_order</InlineCode> reports <InlineCode>completed</InlineCode>. Production purchasing requires separate access.</>,
                     },
                     {
                       label: 'Key',

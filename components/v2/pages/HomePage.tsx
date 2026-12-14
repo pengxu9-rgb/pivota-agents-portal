@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { agentApi } from '@/lib/api-client';
 import { FIRST_CALL } from '@/lib/agent-doors';
+import { SANDBOX_ENABLED } from '@/lib/features';
 import { Badge, CopyButton, EmptyState, PageHeader } from '../ui';
 import { useSignedIn } from '../useSignedIn';
 
@@ -55,8 +56,8 @@ export default function HomePage() {
     void Promise.allSettled([agentApi.getApiKeys(), agentApi.getWebhookConfig()]).then(([keys, hook]) => {
       if (cancelled) return;
       if (keys.status === 'fulfilled') {
-        const records: any[] = keys.value?.keys || [];
-        setHasKey(records.some((record) => record?.status !== 'revoked'));
+        const records: Array<{ status?: string; environment?: string }> = keys.value?.keys || [];
+        setHasKey(records.some((record) => record?.status !== 'revoked' && (!SANDBOX_ENABLED || record?.environment === 'live')));
       }
       if (hook.status === 'fulfilled') {
         const config = hook.value?.config;
@@ -72,11 +73,17 @@ export default function HomePage() {
 
   return (
     <main className="pv2-main">
-      <PageHeader title="Home" description="Connect your agent to Pivota: search products across merchants, get live offers, and check out." />
+      <PageHeader
+        title="Home"
+        description={SANDBOX_ENABLED
+          ? 'Start in the sandbox to test searches and simulate checkout without placing real orders.'
+          : 'Connect your agent to Pivota: search products across merchants, get live offers, and check out.'}
+        actions={SANDBOX_ENABLED && <Link className="pv2-btn pv2-btn-pri" href="/sandbox">Open sandbox</Link>}
+      />
 
       <div className="pv2-grid-2">
         <section className="pv2-card pv2-card-clip">
-          <div className="pv2-card-head"><h2 className="pv2-h2">Get to your first order</h2></div>
+          <div className="pv2-card-head"><h2 className="pv2-h2">{SANDBOX_ENABLED ? 'Production setup' : 'Get to your first order'}</h2></div>
           <div className="pv2-steps">
             <Step index={1} done={hasKey} title="Create an API key" aside={hasKey ? null : <Link href="/api-keys">API keys</Link>} />
             <Step index={2} title={<>Search the catalog{mono('search_catalog')}</>} detail="Start with the first-call example. It needs only your key." />
@@ -86,7 +93,11 @@ export default function HomePage() {
               detail="Pass a product id from search. Offers carry the price and merchant you'll check out with."
               aside={<Link href="/docs">Read the guide</Link>}
             />
-            <Step index={4} title="Create and complete a checkout session" detail={<span className="pv2-mono">create_checkout_session → complete_checkout_session</span>} />
+            {SANDBOX_ENABLED ? (
+              <Step index={4} title="Register your buyer-token issuer" detail="Production purchases need a signed buyer token and purchase access." aside={<Link href="/settings">Settings</Link>} />
+            ) : (
+              <Step index={4} title="Create and complete a checkout session" detail={<span className="pv2-mono">create_checkout_session → complete_checkout_session</span>} />
+            )}
             <Step
               index={5}
               done={webhook === 'enabled' || webhook === 'disabled'}
@@ -103,14 +114,14 @@ export default function HomePage() {
         <div className="pv2-stack">
           <section className="pv2-card">
             <div className="pv2-card-head">
-              <h2 className="pv2-h2">Your first call</h2>
+              <h2 className="pv2-h2">{SANDBOX_ENABLED ? 'Production search' : 'Your first call'}</h2>
               <CopyButton value={FIRST_CALL} />
             </div>
             <pre className="pv2-pre" aria-label="First call example">{FIRST_CALL}</pre>
           </section>
 
           <section className="pv2-card pv2-card-clip">
-            <div className="pv2-card-head"><h2 className="pv2-h2">Status</h2></div>
+            <div className="pv2-card-head"><h2 className="pv2-h2">{SANDBOX_ENABLED ? 'Production status' : 'Status'}</h2></div>
             <table className="pv2-tbl">
               <tbody>
                 <tr>

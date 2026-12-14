@@ -37,3 +37,18 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build with NEXT_PUBLIC_FEATURE_PORTAL_V2=true
         run: docker build --target builder --build-arg NEXT_PUBLIC_FEATURE_PORTAL_V2=true .
+
+  sandbox-onboarding:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify setup, credential handling and catalog search
+        run: node --experimental-strip-types --test tests/sandbox*.test.mjs
+      - name: Build the sandbox experience with browser search
+        run: |
+          docker build --target builder --build-arg NEXT_PUBLIC_FEATURE_PORTAL_V2=true \
+            --build-arg NEXT_PUBLIC_FEATURE_SANDBOX=true --build-arg NEXT_PUBLIC_SANDBOX_BROWSER_SEARCH=true .

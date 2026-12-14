@@ -1,5 +1,7 @@
 'use client';
 
+import { SANDBOX_ENABLED } from '@/lib/features';
+
 import { useEffect, useState } from 'react';
 import { CheckCircle, Copy, Eye, EyeOff, KeyRound, Plus, Trash2 } from 'lucide-react';
 import ConfirmDialog from '@/components/portal/ConfirmDialog';
@@ -29,7 +31,7 @@ function getEnvironmentTone(environment?: ApiKey['environment']) {
 }
 
 function getEnvironmentLabel(environment?: ApiKey['environment']) {
-  return environment === 'live' ? 'Live' : environment === 'test' ? 'Test' : 'Unknown';
+  return environment === 'live' ? 'Live' : environment === 'test' ? (SANDBOX_ENABLED ? 'Legacy test' : 'Test') : 'Unknown';
 }
 
 export default function ApiKeyManager({
@@ -189,12 +191,13 @@ export default function ApiKeyManager({
           <label className="block lg:w-40">
             <span className="mb-2 block text-sm font-medium text-[var(--portal-fg)]">Environment</span>
             <select
+              disabled={SANDBOX_ENABLED}
               value={newKeyEnvironment}
               onChange={(event) => setNewKeyEnvironment(event.target.value === 'test' ? 'test' : 'live')}
               className="w-full rounded-xl border border-[var(--portal-border-strong)] bg-[var(--portal-surface)] px-3 py-2.5 text-sm text-[var(--portal-fg)] outline-none focus:border-[var(--portal-accent)]"
             >
               <option value="live">Live</option>
-              <option value="test">Test</option>
+              {!SANDBOX_ENABLED && <option value="test">Test</option>}
             </select>
           </label>
           <button
@@ -214,7 +217,7 @@ export default function ApiKeyManager({
             <div>
               <h2 className="text-base font-semibold text-[var(--portal-fg)]">API keys</h2>
               <p className="mt-1 text-sm text-[var(--portal-fg-muted)]">
-                Use separate keys for production, test automation, and partner environments.
+                {SANDBOX_ENABLED ? 'Create production keys here. Use Sandbox for isolated tests.' : 'Use separate keys for production, test automation, and partner environments.'}
               </p>
             </div>
             {!compact ? (

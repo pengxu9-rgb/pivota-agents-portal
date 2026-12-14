@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard,
+  FlaskConical,
   KeyRound,
   Activity,
   BarChart3,
@@ -18,6 +19,7 @@ import {
   PanelLeftOpen,
 } from 'lucide-react';
 import { agentApi } from '@/lib/api-client';
+import { SANDBOX_ENABLED } from '@/lib/features';
 import { cx } from '@/lib/cx';
 
 type NavigationItem = {
@@ -62,6 +64,7 @@ const primaryNavigationItems: NavigationItem[] = [
     href: '/dashboard',
     icon: LayoutDashboard,
   },
+  ...(SANDBOX_ENABLED ? [{ name: 'Sandbox', href: '/sandbox', icon: FlaskConical }] : []),
   {
     name: 'API Keys',
     href: '/api-keys',

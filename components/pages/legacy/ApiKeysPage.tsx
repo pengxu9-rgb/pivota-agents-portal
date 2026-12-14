@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { SANDBOX_ENABLED } from '@/lib/features';
+import InlineNotice from '@/components/portal/InlineNotice';
 import { ArrowRight, KeyRound, ShieldCheck } from 'lucide-react';
 import ApiKeyManager from '@/components/portal/ApiKeyManager';
 import MetricCard from '@/components/portal/MetricCard';
@@ -26,6 +28,11 @@ export default function ApiKeysPage() {
       />
 
       <div className="space-y-6 px-6 py-6">
+        {SANDBOX_ENABLED && (
+          <InlineNotice tone="info">
+            For isolated tests, <Link href="/sandbox" className="font-medium underline">manage sandbox keys</Link>. Legacy test keys were issued outside the isolated sandbox.
+          </InlineNotice>
+        )}
         <div className="grid gap-4 md:grid-cols-3">
           <MetricCard
             label="Credential posture"
