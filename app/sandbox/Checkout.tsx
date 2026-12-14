@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowUpRight, RefreshCw } from 'lucide-react';
 import { SandboxError, type SandboxApi, type SandboxReadiness } from '@/lib/sandbox-api';
+import { offlinePreview, previewDescription, purchaseGuide, starter } from '@/lib/developer-journey';
 import s from './sandbox.module.css';
 
 type Props = {
@@ -20,9 +21,19 @@ export default function Checkout({ api, ready, busy, run, refresh }: Props) {
   return (
     <>
       <p>{ready.issuer_registered
-        ? 'Buyer identity is configured. Sign a test buyer token with your registered issuer.'
+        ? 'Your test issuer is registered. Sign a buyer token and use the same buyer throughout checkout.'
         : 'Register the service that signs your test buyer tokens. Use separate signing keys for the sandbox.'}
       </p>
+      <details className={s.details}>
+        <summary>Start with a sample buyer</summary>
+        <p>Download the <a className={s.link} href={starter} target="_blank" rel="noopener noreferrer">Node.js starter <ArrowUpRight /></a> and review it before running. Use Node.js 20 or newer in a private folder.</p>
+        <p>{previewDescription}</p>
+        <pre>{offlinePreview}</pre>
+        <p>To run a sandbox purchase, create a separate signing key for your test buyer.</p>
+        <pre>node pivota-sandbox.mjs init</pre>
+        <p>Host only <code>pivota-sandbox.jwks.json</code> at a public HTTPS URL. Keep the signing key private. Enter the printed issuer, the public key URL and the audience below.</p>
+        <p>Follow the <a className={s.link} href={purchaseGuide} target="_blank" rel="noopener noreferrer">checkout tutorial <ArrowUpRight /></a> to configure your key, review buyer consent and run the simulation.</p>
+      </details>
       {issuerId && <p role="status" className={s.success}>Issuer registered. Save issuer ID <code>{issuerId}</code> for removal.</p>}
       <button type="button" className={s.button} aria-expanded={editing} disabled={busy} onClick={() => setEditing(!editing)}>
         {editing ? 'Cancel' : ready.issuer_registered ? 'Manage buyer issuer' : 'Register buyer issuer'}
@@ -95,8 +106,20 @@ export default function Checkout({ api, ready, busy, run, refresh }: Props) {
           </form>
         </details>}
       </>}
-      <p>Run <code>start_purchase</code> with the buyer token and shipping address. Have the buyer approve in AgenPaz, then check <code>get_order</code> for <code>completed</code>.</p>
-      <p>Need test card details? <a className={s.link} href="mailto:contact@pivota.cc?subject=Sandbox%20test%20card%20guide">Request the sandbox guide</a></p>
+      <p>Call <code>start_purchase</code> with the test item, buyer token and US shipping address. Send each returned action link unchanged to the buyer. Poll <code>get_order</code> until the order completes or fails.</p>
+      <section id="test-card" className={s.guide}>
+        <strong>Test card and buyer approval</strong>
+        <p>Open the buyer link in a browser that supports passkeys. Use only a sandbox card and test code. The buyer reviews and approves the total.</p>
+        <div className={s.row}>
+          <a className={s.link} href="https://docs.prava.space/api-reference/test-cards" target="_blank" rel="noopener noreferrer">View test cards and code <ArrowUpRight /></a>
+          <a className={s.link} href="mailto:contact@pivota.cc?subject=Sandbox%20test%20card%20guide">Ask for help</a>
+        </div>
+        <details className={s.details}>
+          <summary>Link expired or already used?</summary>
+          <p>Keep polling the original order and follow only a new action link. If the order is still pending, wait or ask for help with the order ID. Keep keys and buyer links private.</p>
+          <p>Start a new test only after confirming the previous order failed. A completed order needs no retry.</p>
+        </details>
+      </section>
       <div className={s.row}>
         <Link href="/docs?tab=sandbox" target="_blank" rel="noopener" className={s.link}>Purchase example <ArrowUpRight /></Link>
         <button className={s.link} disabled={busy} onClick={() => run(async () => { await refresh(); setChecked(true); })}><RefreshCw /> Check status</button>

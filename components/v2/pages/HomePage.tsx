@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { agentApi } from '@/lib/api-client';
 import { FIRST_CALL } from '@/lib/agent-doors';
+import { SANDBOX_SEARCH_CURL } from '@/lib/sandbox-search';
+import { merchGuide, purchaseGuide, referralDemo } from '@/lib/developer-journey';
 import { SANDBOX_ENABLED } from '@/lib/features';
 import { Badge, CopyButton, EmptyState, PageHeader } from '../ui';
 import { useSignedIn } from '../useSignedIn';
@@ -69,6 +71,7 @@ export default function HomePage() {
     };
   }, [ready]);
 
+  const example = SANDBOX_ENABLED ? SANDBOX_SEARCH_CURL : FIRST_CALL;
   const mono = (text: string) => <span className="pv2-mono pv2-muted" style={{ marginLeft: 6 }}>{text}</span>;
 
   return (
@@ -76,48 +79,55 @@ export default function HomePage() {
       <PageHeader
         title="Home"
         description={SANDBOX_ENABLED
-          ? 'Start in the sandbox to test searches and simulate checkout without placing real orders.'
+          ? 'Compare offers with MerchPaz and test buyer approval with AgenPaz. No card is charged in the sandbox.'
           : 'Connect your agent to Pivota: search products across merchants, get live offers, and check out.'}
         actions={SANDBOX_ENABLED && <Link className="pv2-btn pv2-btn-pri" href="/sandbox">Open sandbox</Link>}
       />
 
       <div className="pv2-grid-2">
         <section className="pv2-card pv2-card-clip">
-          <div className="pv2-card-head"><h2 className="pv2-h2">{SANDBOX_ENABLED ? 'Production setup' : 'Get to your first order'}</h2></div>
-          <div className="pv2-steps">
-            <Step index={1} done={hasKey} title="Create an API key" aside={hasKey ? null : <Link href="/api-keys">API keys</Link>} />
-            <Step index={2} title={<>Search the catalog{mono('search_catalog')}</>} detail="Start with the first-call example. It needs only your key." />
-            <Step
-              index={3}
-              title={<>Get live offers for a product{mono('get_offers')}</>}
-              detail="Pass a product id from search. Offers carry the price and merchant you'll check out with."
-              aside={<Link href="/docs">Read the guide</Link>}
-            />
-            {SANDBOX_ENABLED ? (
-              <Step index={4} title="Register your buyer-token issuer" detail="Production purchases need a signed buyer token and purchase access." aside={<Link href="/settings">Settings</Link>} />
-            ) : (
+          <div className="pv2-card-head"><h2 className="pv2-h2">{SANDBOX_ENABLED ? 'Test your agent' : 'Get to your first order'}</h2></div>
+          {SANDBOX_ENABLED ? (
+            <div className="pv2-steps">
+              <Step index={1} title="Get a test key" detail="Set up your sandbox and save the separate key when it appears." aside={<Link href="/sandbox">Sandbox</Link>} />
+              <Step index={2} title="Compare offers with MerchPaz" detail="Search for a product and compare prices across stores for the same variant." aside={<a href={merchGuide}>Compare</a>} />
+              <Step index={3} title="Try a referral" detail="See how cost-per-sale credit works in a local demo. No commission is earned." aside={<a href={referralDemo}>Try demo</a>} />
+              <Step index={4} title="Simulate checkout with AgenPaz" detail="Find a test item, set up a buyer and confirm their approved order." aside={<a href={purchaseGuide}>Tutorial</a>} />
+              <Step index={5} title="Request live checkout" detail="The invitation-only pilot supports US shipping and USD payments." aside={<Link href="/sandbox#go-live">Review</Link>} />
+            </div>
+          ) : <>
+            <div className="pv2-steps">
+              <Step index={1} done={hasKey} title="Create an API key" aside={hasKey ? null : <Link href="/api-keys">API keys</Link>} />
+              <Step index={2} title={<>Search the catalog{mono('search_catalog')}</>} detail="Start with the first-call example. It needs only your key." />
+              <Step
+                index={3}
+                title={<>Get live offers for a product{mono('get_offers')}</>}
+                detail="Pass a product id from search. Offers carry the price and merchant you'll check out with."
+                aside={<Link href="/docs">Read the guide</Link>}
+              />
               <Step index={4} title="Create and complete a checkout session" detail={<span className="pv2-mono">create_checkout_session → complete_checkout_session</span>} />
-            )}
-            <Step
-              index={5}
-              done={webhook === 'enabled' || webhook === 'disabled'}
-              title="Add a webhook endpoint"
-              detail="Hear about order.payment_succeeded and order.refunded without polling."
-              aside={webhook === 'none' ? <Link href="/webhooks">Webhooks</Link> : null}
-            />
-          </div>
-          <div className="pv2-hint" style={{ padding: '12px 20px', borderTop: '1px solid var(--divider)' }}>
-            Steps 2 to 4 aren't ticked automatically: Pivota doesn't keep a log of your agent's MCP calls yet.
-          </div>
+              <Step
+                index={5}
+                done={webhook === 'enabled' || webhook === 'disabled'}
+                title="Add a webhook endpoint"
+                detail="Hear about order.payment_succeeded and order.refunded without polling."
+                aside={webhook === 'none' ? <Link href="/webhooks">Webhooks</Link> : null}
+              />
+            </div>
+            <div className="pv2-hint" style={{ padding: '12px 20px', borderTop: '1px solid var(--divider)' }}>
+              Steps 2 to 4 aren't ticked automatically: Pivota doesn't keep a log of your agent's MCP calls yet.
+            </div>
+          </>}
         </section>
 
         <div className="pv2-stack">
           <section className="pv2-card">
             <div className="pv2-card-head">
-              <h2 className="pv2-h2">{SANDBOX_ENABLED ? 'Production search' : 'Your first call'}</h2>
-              <CopyButton value={FIRST_CALL} />
+              <h2 className="pv2-h2">{SANDBOX_ENABLED ? 'Sandbox search' : 'Your first call'}</h2>
+              <CopyButton value={example} />
             </div>
-            <pre className="pv2-pre" aria-label="First call example">{FIRST_CALL}</pre>
+            {SANDBOX_ENABLED && <p className="pv2-hint" style={{ padding: '0 20px 12px' }}>Set SANDBOX_AGENT_KEY to your test key locally.</p>}
+            <pre className="pv2-pre" aria-label="First call example">{example}</pre>
           </section>
 
           <section className="pv2-card pv2-card-clip">

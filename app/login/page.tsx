@@ -6,7 +6,7 @@ import { Suspense, useState } from 'react';
 import { ArrowRight, Command, KeyRound, Loader2, ScrollText, Webhook } from 'lucide-react';
 import { agentApi } from '@/lib/api-client';
 import { PORTAL_V2_ENABLED, SANDBOX_ENABLED } from '@/lib/features';
-import { requestSandboxSetup } from '@/lib/sandbox-entry';
+import { requestSandboxSetup, sandboxDestination } from '@/lib/sandbox-entry';
 
 // v2 describes what the portal does today: no per-developer API log or latency view exists yet
 // (Home and Logs say so), so the v2 copy doesn't promise one.
@@ -14,7 +14,7 @@ const v2Highlights = [
   {
     title: 'Connect your agent',
     description: SANDBOX_ENABLED
-      ? 'Start with a catalog search in the sandbox, then simulate a purchase using a test buyer.'
+      ? 'Compare offers with MerchPaz and simulate an AgenPaz purchase with a test buyer.'
       : 'Create a production key, make your first call to the MCP door, and get live offers and checkout across merchants.',
     icon: Command,
   },
@@ -61,10 +61,11 @@ export default function AgentLoginPage() {
 
 function LoginWithDestination() {
   const params = useSearchParams();
-  return <LoginForm setupSandbox={params.toString() === 'next=sandbox'} />;
+  const next = sandboxDestination(params.toString());
+  return <LoginForm setupSandbox={next === '/sandbox'} next={next} signup={next ? '/signup?' + params.toString() : '/signup'} />;
 }
 
-function LoginForm({ setupSandbox }: { setupSandbox: boolean }) {
+function LoginForm({ setupSandbox, next, signup = '/signup' }: { setupSandbox: boolean; next?: string | null; signup?: string }) {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -84,7 +85,7 @@ function LoginForm({ setupSandbox }: { setupSandbox: boolean }) {
           requestSandboxSetup(response.agent.agent_id);
           router.push('/sandbox');
         } else {
-          router.push('/dashboard');
+          router.push(next || '/dashboard');
         }
         return;
       }
@@ -153,6 +154,7 @@ function LoginForm({ setupSandbox }: { setupSandbox: boolean }) {
               <p className="mt-2 text-sm leading-6 text-[var(--portal-fg-muted)]">
                 {setupSandbox
                   ? 'Open your sandbox. On first sign-in, we’ll create a separate test agent and show its key once.'
+                  : next ? 'Sign in to continue to your sandbox resources.'
                   : PORTAL_V2_ENABLED
                     ? 'Use your developer account to manage keys, webhooks and earnings.'
                     : 'Use your developer account to manage keys, review usage, and monitor production integrations.'}
@@ -232,7 +234,7 @@ function LoginForm({ setupSandbox }: { setupSandbox: boolean }) {
                 Create a developer account to register your agent and get your API key.
               </p>
               <Link
-                href="/signup"
+                href={signup}
                 className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-[var(--portal-accent)] hover:text-[var(--portal-accent-strong)]"
               >
                 <span>Create developer account</span>

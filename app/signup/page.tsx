@@ -1,7 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { sandboxDestination } from '@/lib/sandbox-entry';
 import {
   ArrowRight,
   Bot,
@@ -18,7 +20,7 @@ import InlineNotice from '@/components/portal/InlineNotice';
 import { agentApi } from '@/lib/api-client';
 import { SANDBOX_ENABLED } from '@/lib/features';
 
-const sandboxIntro = 'Register your agent and sign in to get a separate test key. Search the catalog and simulate checkout without placing a real order.';
+const sandboxIntro = 'Register your agent and sign in for a separate test key. Compare offers with MerchPaz and simulate checkout with AgenPaz.';
 
 const signupHighlights = [
   {
@@ -31,7 +33,7 @@ const signupHighlights = [
   {
     title: SANDBOX_ENABLED ? 'Separate production key' : 'One-time key handoff',
     description: SANDBOX_ENABLED
-      ? 'Save your production key after registration. You’ll use it when you’re ready for live requests.'
+      ? 'Save your production key separately. Live purchases need partner activation and buyer approval.'
       : 'If the backend returns a new API key during registration, the portal shows it exactly once on the next screen.',
     icon: Key,
   },
@@ -63,6 +65,18 @@ function validatePassword(password: string): string | null {
 }
 
 export default function AgentSignup() {
+  return <Suspense fallback={<SignupForm login="/login" />}><SignupWithDestination /></Suspense>;
+}
+
+function SignupWithDestination() {
+  const query = useSearchParams().toString();
+  const login = SANDBOX_ENABLED && sandboxDestination(query) ? '/login?' + query : '/login';
+  return <SignupForm login={login} />;
+}
+
+function SignupForm({ login }: { login: string }) {
+  const registrationLink = SANDBOX_ENABLED && login === '/login' ? '/login?next=sandbox' : login;
+  const setup = registrationLink === '/login?next=sandbox';
   const [loading, setLoading] = useState(false);
   const [apiKey, setApiKey] = useState('');
   const [formError, setFormError] = useState('');
@@ -144,7 +158,7 @@ export default function AgentSignup() {
               <h1 className="mt-5 text-3xl font-semibold tracking-[-0.04em] text-[var(--portal-fg)]">Registration complete</h1>
               <p className="mt-3 text-sm leading-6 text-[var(--portal-fg-muted)]">
                 {SANDBOX_ENABLED
-                  ? 'Your account is ready. Sign in to set up your sandbox and get a separate test key.'
+                  ? 'Your account is ready. Sign in to get a separate key in Sandbox.'
                   : 'Your developer account is ready. Review the one-time credential handoff below, then continue to sign in.'}
               </p>
             </div>
@@ -203,14 +217,15 @@ export default function AgentSignup() {
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link
-                href={SANDBOX_ENABLED ? '/login?next=sandbox' : '/login'}
+                href={registrationLink}
                 className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[var(--portal-accent)] px-4 py-3 text-sm font-medium text-white hover:bg-[var(--portal-accent-strong)]"
               >
-                <span>{SANDBOX_ENABLED ? 'Sign in and set up sandbox' : 'Continue to sign in'}</span>
+                <span>{setup ? 'Sign in and set up sandbox' : 'Continue to sign in'}</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
-                href="/docs"
+                href={SANDBOX_ENABLED ? "https://pivota.cc/developers/first-call" : "/docs"}
+                target="_blank" rel="noopener noreferrer"
                 className="inline-flex flex-1 items-center justify-center rounded-2xl border border-[var(--portal-border-strong)] bg-[var(--portal-surface)] px-4 py-3 text-sm font-medium text-[var(--portal-fg-muted)] hover:bg-[var(--portal-surface-muted)] hover:text-[var(--portal-fg)]"
               >
                 View docs
@@ -401,7 +416,7 @@ export default function AgentSignup() {
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
                 <Link
-                  href="/login"
+                  href={login}
                   className="inline-flex items-center gap-2 font-medium text-[var(--portal-accent)] hover:text-[var(--portal-accent-strong)]"
                 >
                   <span>Sign in</span>

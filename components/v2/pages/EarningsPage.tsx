@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { referralDemo } from '@/lib/developer-journey';
 import { Badge, PageHeader } from '../ui';
 import { useSignedIn } from '../useSignedIn';
 
@@ -35,12 +36,13 @@ export default function EarningsPage() {
       <PageHeader title="Earnings" badge={<Badge tone="neu">Early access</Badge>} />
 
       <section className="pv2-card pv2-card-pad" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <h2 className="pv2-h2">Commission isn't being tracked yet</h2>
+        <h2 className="pv2-h2">MerchPaz cost-per-sale commissions</h2>
         <p className="pv2-muted" style={{ maxWidth: 760 }}>
-          We're joining merchants' affiliate programs now. Once a merchant's program is live with Pivota, orders your agent sends to that
-          merchant start earning commission. Orders placed before then don't earn. This page will show your commission once the first one is
-          tracked.
+          Tracking is in early access. Only eligible production sales through an active merchant program qualify.
+          Your developer agreement sets your share. Sandbox orders and sample referrals never generate earnings.
         </p>
+        <p className="pv2-muted">Practice following a referral from an offer to a simulated credit. The demo runs locally and leaves your account unchanged.</p>
+        <div><a className="pv2-btn" href={referralDemo} target="_blank" rel="noopener noreferrer">Try a sample referral</a></div>
       </section>
 
       <section className="pv2-card pv2-card-clip">
