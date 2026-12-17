@@ -30,7 +30,7 @@ function reply(t, payload, status = 200) {
   });
 }
 
-const ANSWERS = ['not_checked', 'not_ready', 'terms_missing', 'live', 'live_caps_lifted', 'paused'];
+const ANSWERS = ['not_checked', 'not_ready', 'terms_missing', 'live', 'live_caps_lifted', 'paused', 'owner_left'];
 
 test('every answer the backend produces parses, in the backend order', async t => {
   assert.deepEqual(Object.keys(backend).filter(k => !k.startsWith('_')), ANSWERS);
@@ -63,6 +63,20 @@ test('every answer the backend produces parses, in the backend order', async t =
   assert.equal(parseGoLive(backend.not_checked).starter_limits, null);
   reply(t, backend.live);
   assert.equal((await fetchGoLive('agent_portal_app_1', 'fixture')).status, 'live');
+});
+
+test('every reason code the backend can record parses (its own list, migration 333)', () => {
+  assert.ok(backend._reasons.includes('no_owner'));
+  const owner_left = parseGoLive(backend.owner_left);
+  assert.equal(owner_left.status, 'not_ready');
+  assert.deepEqual(owner_left.checks.filter(c => !c.passed).map(c => [c.name, c.reason, c.fix]),
+    [['owner_terms_accepted', 'no_owner', 'partner_terms']]);
+  for (const reason of backend._reasons) {
+    const one = structuredClone(backend.owner_left);
+    one.checks[4].reason = reason;
+    one.checks[4].passed = reason === 'ok';
+    assert.equal(parseGoLive(one).checks[4].reason, reason, reason);
+  }
 });
 
 test('a reply that is not the contract is refused, never shown', () => {

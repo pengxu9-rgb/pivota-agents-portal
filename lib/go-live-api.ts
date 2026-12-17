@@ -50,7 +50,7 @@ const FIXES = new Set<GoLiveFix>(['api_keys', 'buyer_identity', 'sandbox', 'part
 const REASONS = new Set([
   'ok', 'not_checked_yet', 'agent_missing', 'agent_inactive', 'no_live_key', 'no_issuer', 'jwks_unreachable',
   'sandbox_not_set_up', 'no_sandbox_issuer', 'no_completed_purchase', 'sandbox_unavailable', 'check_failed',
-  'terms_placeholder', 'terms_not_accepted',
+  'terms_placeholder', 'terms_not_accepted', 'no_owner',
 ]);
 
 function check(valid: unknown): asserts valid {

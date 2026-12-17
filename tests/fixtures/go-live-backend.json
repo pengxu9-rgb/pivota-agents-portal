@@ -1,5 +1,5 @@
 {
-  "_produced_by": "pivota-backend routes/agent_go_live.partner_view (branch claude/agent-go-live-self-service, rev 2)",
+  "_produced_by": "pivota-backend routes/agent_go_live.partner_view (branch claude/agent-go-live-self-service, rev 4)",
   "not_checked": {
     "agent_id": "agent_portal_app_1",
     "status": "not_ready",
@@ -273,6 +273,66 @@
     ],
     "starter_limits": null
   },
+  "owner_left": {
+    "agent_id": "agent_portal_app_2",
+    "status": "not_ready",
+    "checked_at": "2026-12-17T09:00:00+00:00",
+    "next_check_within_minutes": 30,
+    "checks": [
+      {
+        "name": "agent_active_key",
+        "passed": true,
+        "reason": "ok",
+        "fix": "api_keys",
+        "checked_at": "2026-12-17T09:00:00+00:00"
+      },
+      {
+        "name": "issuer_registered",
+        "passed": true,
+        "reason": "ok",
+        "fix": "buyer_identity",
+        "checked_at": "2026-12-17T09:00:00+00:00"
+      },
+      {
+        "name": "sandbox_issuer",
+        "passed": true,
+        "reason": "ok",
+        "fix": "sandbox",
+        "checked_at": "2026-12-17T09:00:00+00:00"
+      },
+      {
+        "name": "sandbox_purchase_completed",
+        "passed": true,
+        "reason": "ok",
+        "fix": "sandbox",
+        "checked_at": "2026-12-17T09:00:00+00:00"
+      },
+      {
+        "name": "owner_terms_accepted",
+        "passed": false,
+        "reason": "no_owner",
+        "fix": "partner_terms",
+        "checked_at": "2026-12-17T09:00:00+00:00"
+      }
+    ],
+    "starter_limits": null
+  },
+  "_reasons": [
+    "agent_inactive",
+    "agent_missing",
+    "check_failed",
+    "jwks_unreachable",
+    "no_completed_purchase",
+    "no_issuer",
+    "no_live_key",
+    "no_owner",
+    "no_sandbox_issuer",
+    "ok",
+    "sandbox_not_set_up",
+    "sandbox_unavailable",
+    "terms_not_accepted",
+    "terms_placeholder"
+  ],
   "_terms": {
     "_produced_by": "pivota-backend routes/agent_go_live.terms_view (rev 3)",
     "placeholder": {

@@ -47,6 +47,7 @@ const REASON: Record<string, string> = {
   check_failed: 'This check could not run. It is retried automatically.',
   terms_placeholder: 'Pivota’s partner terms are not published yet. Live purchases open after the account owner accepts the published terms below.',
   terms_not_accepted: 'The account owner needs to accept the current partner terms below.',
+  no_owner: 'This agent has no account owner. An owner of your account needs to accept the partner terms below.',
 };
 
 // partner_terms is fixed on this page (the section below), never on another site.
