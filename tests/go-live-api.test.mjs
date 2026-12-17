@@ -30,7 +30,7 @@ function reply(t, payload, status = 200) {
   });
 }
 
-const ANSWERS = ['not_checked', 'not_ready', 'terms_missing', 'live', 'live_caps_lifted', 'paused', 'owner_left'];
+const ANSWERS = ['not_checked', 'not_ready', 'terms_missing', 'live', 'live_caps_off', 'live_caps_lifted', 'paused', 'owner_left'];
 
 test('every answer the backend produces parses, in the backend order', async t => {
   assert.deepEqual(Object.keys(backend).filter(k => !k.startsWith('_')), ANSWERS);
@@ -58,6 +58,9 @@ test('every answer the backend produces parses, in the backend order', async t =
     spend_per_day_minor: { USD: 50000, CAD: 70000, SGD: 70000, AUD: 75000 },
   });
   assert.equal(parseGoLive(backend.live_caps_lifted).starter_limits, null);
+  // AGENT_STARTER_CAPS_ENABLED off (the default, Peng 12-17): live, and no limit is shown because none is enforced.
+  assert.equal(parseGoLive(backend.live_caps_off).status, 'live');
+  assert.equal(parseGoLive(backend.live_caps_off).starter_limits, null);
   assert.equal(parseGoLive(backend.paused).status, 'paused');
   assert.equal(parseGoLive(backend.paused).starter_limits, null);
   assert.equal(parseGoLive(backend.not_checked).starter_limits, null);
