@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Check, RefreshCw, Rocket } from 'lucide-react';
@@ -8,6 +8,8 @@ import {
   acceptPartnerTerms, fetchGoLive, fetchPartnerTerms, GoLiveError, type GoLive as GoLiveState, type GoLiveCheck,
   type GoLiveFix, type PartnerTerms, type StarterLimits,
 } from '@/lib/go-live-api';
+import { acceptReady, noticeOf, parseTerms } from '@/lib/partner-terms-markdown';
+import { AcceptForm, TermsText } from '@/lib/partner-terms-view';
 import s from '../sandbox/sandbox.module.css';
 
 const STATUS: Record<GoLiveState['status'], { label: string; text: string }> = {
@@ -62,6 +64,9 @@ function Terms({ reload }: { reload: () => void }) {
   const [terms, setTerms] = useState<PartnerTerms | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [name, setName] = useState('');
+  const [checked, setChecked] = useState(false);
+  const notice = useMemo(() => (terms ? noticeOf(parseTerms(terms.text)) : null), [terms]);
 
   const load = useCallback(async () => {
     const id = localStorage.getItem('agent_id');
@@ -69,6 +74,7 @@ function Terms({ reload }: { reload: () => void }) {
     if (!id || !token) return;
     try {
       setTerms(await fetchPartnerTerms(id, token));
+      setChecked(false);
     } catch {
       setMessage('Could not load the partner terms. Refresh to try again.');
     }
@@ -79,11 +85,11 @@ function Terms({ reload }: { reload: () => void }) {
   async function accept() {
     const id = localStorage.getItem('agent_id');
     const token = localStorage.getItem('agent_token');
-    if (!terms || !id || !token || busy) return;
+    if (!terms || !id || !token || busy || !acceptReady(checked, name)) return;
     setBusy(true);
     setMessage('');
     try {
-      setTerms(await acceptPartnerTerms(id, token, terms));
+      setTerms(await acceptPartnerTerms(id, token, terms, name));
       setMessage('Accepted. The next check picks it up.');
       reload();
     } catch (e) {
@@ -92,6 +98,8 @@ function Terms({ reload }: { reload: () => void }) {
         await load();
       } else if (e instanceof GoLiveError && e.code === 'not_owner') {
         setMessage('Only the account owner can accept the partner terms.');
+      } else if (e instanceof GoLiveError && e.code === 'invalid_acceptance') {
+        setMessage('Enter the business legal name and tick the statement to accept.');
       } else {
         setMessage('Could not record your acceptance. Try again.');
       }
@@ -104,15 +112,19 @@ function Terms({ reload }: { reload: () => void }) {
     <h2 id="partner-terms-title">Partner terms</h2>
     {message && <p role="status">{message}</p>}
     {!terms ? (!message && <p role="status">Loading the partner terms…</p>) : <>
-      <p>Version <code>{terms.terms_version}</code>{terms.accepted_at ? ` · accepted ${when(terms.accepted_at)}` : ''}</p>
+      <p>Version <code>{terms.terms_version}</code>{terms.accepted_at
+        ? ` · accepted ${when(terms.accepted_at)} for ${terms.business_legal_name}` : ''}
+        {!terms.placeholder && <> · <Link href={`/partner-terms/${encodeURIComponent(terms.terms_version)}`}>
+          Public copy of these terms</Link></>}</p>
       {terms.placeholder && <p className={s.info}>These are placeholder terms. Accepting them is recorded, but live
         purchases open only after Pivota publishes its partner terms and the account owner accepts them.</p>}
-      <div tabIndex={0} aria-label="Partner terms text"
-        style={{ whiteSpace: 'pre-wrap', maxHeight: '20rem', overflowY: 'auto' }}>{terms.text}</div>
+      <div tabIndex={0} aria-label="Partner terms text" style={{ maxHeight: '28rem', overflowY: 'auto' }}>
+        <TermsText text={terms.text} />
+      </div>
       {terms.accepted_at ? <p><Check aria-label="Accepted" /> Accepted.</p>
-        : terms.can_accept ? <button className={s.button} disabled={busy} onClick={() => void accept()}>
-            I accept these partner terms
-          </button>
+        : terms.can_accept ? <AcceptForm version={terms.terms_version} notice={notice} name={name} checked={checked}
+            busy={busy} onAccept={() => void accept()} onChecked={setChecked}
+            onName={value => { setName(value); setChecked(false); }} />
           : <p>Only the account owner can accept the partner terms.</p>}
     </>}
   </section>;

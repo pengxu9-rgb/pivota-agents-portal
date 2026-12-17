@@ -6,11 +6,12 @@ import test from 'node:test';
 // Node's TypeScript loader needs the extension Next normally resolves for us.
 const hooks = registerHooks({
   resolve(name, context, next) {
-    return next(name === './config' ? './config.ts' : name, context);
+    return next(name.startsWith('./') && !/\.[a-z]+$/.test(name) ? `${name}.ts` : name, context);
   },
 });
-const { acceptPartnerTerms, fetchGoLive, fetchPartnerTerms, GoLiveError, parseGoLive, parsePartnerTerms } =
-  await import('../lib/go-live-api.ts');
+const {
+  acceptPartnerTerms, fetchGoLive, fetchPartnerTerms, fetchPublishedTerms, GoLiveError, parseGoLive, parsePartnerTerms,
+} = await import('../lib/go-live-api.ts');
 hooks.deregister();
 
 // Produced by the backend's own serializer (pivota-backend routes/agent_go_live.partner_view), not written by hand:
@@ -120,7 +121,7 @@ test('refusals map to codes, and a bad agent id or token never reaches the netwo
 
 test('the partner terms the backend produces parse, and accepting sends back exactly what was shown', async t => {
   const answers = backend._terms;
-  for (const name of ['placeholder', 'placeholder_accepted', 'real_not_accepted', 'staff_view_of_it']) {
+  for (const name of ['placeholder', 'placeholder_accepted', 'real_not_accepted', 'staff_view_of_it', 'real_accepted']) {
     const parsed = parsePartnerTerms(answers[name]);
     assert.equal(parsed.text, answers[name].text);
   }
@@ -137,23 +138,75 @@ test('the partner terms the backend produces parse, and accepting sends back exa
     assert.equal(options.headers['Content-Type'], 'application/json');
     assert.deepEqual(JSON.parse(options.body), {
       terms_version: answers.placeholder.terms_version, text_sha256: answers.placeholder.text_sha256,
+      business_legal_name: 'Example Partner Ltd', authorized: true,
     });
     return Response.json(answers.placeholder_accepted);
   });
   const shown = await fetchPartnerTerms('agent_portal_app_1', 'fixture');
-  const accepted = await acceptPartnerTerms('agent_portal_app_1', 'fixture', shown);
+  const accepted = await acceptPartnerTerms('agent_portal_app_1', 'fixture', shown, '  Example Partner Ltd ');
   assert.equal(accepted.accepted_at, answers.placeholder_accepted.accepted_at);
+  assert.equal(accepted.business_legal_name, 'Example Partner Ltd');
+  // No name (or one the backend would refuse): nothing is sent.
+  for (const name of ['', '   ', 'x'.repeat(201), 'Example\u202ePartner']) {
+    await assert.rejects(acceptPartnerTerms('agent_portal_app_1', 'fixture', shown, name),
+      e => e.code === 'invalid_acceptance');
+  }
+});
+
+test('the real 2026-12-17 acceptance the backend recorded carries the name, and its refusals map to a code', async t => {
+  const answers = backend._terms;
+  const real = parsePartnerTerms(answers.real_accepted);
+  assert.equal(real.terms_version, '2026-12-17');
+  assert.equal(real.business_legal_name, 'Example Partner Ltd');
+  assert.equal(real.placeholder, false);
+  assert.equal(parsePartnerTerms(answers.real_not_accepted).business_legal_name, null);
+  for (const refusal of Object.values(answers.refusals)) {
+    t.mock.restoreAll();
+    t.mock.method(globalThis, 'fetch', async () => Response.json(refusal.body, { status: refusal.status }));
+    await assert.rejects(acceptPartnerTerms('agent_portal_app_1', 'fixture', real, 'Example Partner Ltd'),
+      e => e.status === 422 && e.code === 'invalid_acceptance');
+  }
+});
+
+test('the public copy needs no login and is shown only when its text hashes to the stated sha256', async t => {
+  const { public_copy: copy, public_copy_unknown: unknown } = backend._terms;
+  assert.equal(copy.version, '2026-12-17');
+  assert.equal(copy.sha256, 'b9490827754f12355f9b32704e999ab6931acaeb192eaf3381bb19902c442a9b');
+  t.mock.method(globalThis, 'fetch', async (to, options) => {
+    assert.equal(to, 'https://api.pivota.cc/partner-terms/2026-12-17');
+    assert.equal(options.headers, undefined, 'no Authorization: a public page');
+    assert.equal(options.credentials, 'omit');
+    assert.equal(options.redirect, 'error');
+    return Response.json(copy);
+  });
+  assert.deepEqual(await fetchPublishedTerms('2026-12-17'), copy);
+  for (const tampered of [{ ...copy, text: copy.text + ' ' }, { ...copy, sha256: 'a'.repeat(64) },
+    { ...copy, version: '2026-12-18' }, { ...copy, text: '' }, null]) {
+    t.mock.restoreAll();
+    t.mock.method(globalThis, 'fetch', async () => Response.json(tampered));
+    await assert.rejects(fetchPublishedTerms('2026-12-17'), e => e.code === 'bad_response');
+  }
+  t.mock.restoreAll();
+  t.mock.method(globalThis, 'fetch', async () => Response.json(unknown.body, { status: unknown.status }));
+  await assert.rejects(fetchPublishedTerms('2026-12-17'), e => e.code === 'not_found');
+  t.mock.restoreAll();
+  t.mock.method(globalThis, 'fetch', async () => { throw new Error('must not be called'); });
+  for (const version of ['placeholder-2026-12-17', '../agents', '']) {
+    await assert.rejects(fetchPublishedTerms(version), e => e.code === 'not_found');
+  }
 });
 
 test('terms that changed meanwhile, or a reply off the contract, are refused', async t => {
   const answers = backend._terms;
   t.mock.method(globalThis, 'fetch', async () => Response.json({ detail: 'terms_changed' }, { status: 409 }));
-  await assert.rejects(acceptPartnerTerms('agent_portal_app_1', 'fixture', parsePartnerTerms(answers.placeholder)),
-    e => e.code === 'terms_changed');
+  await assert.rejects(acceptPartnerTerms('agent_portal_app_1', 'fixture', parsePartnerTerms(answers.placeholder),
+    'Example Partner Ltd'), e => e.code === 'terms_changed');
   const good = answers.placeholder;
   for (const payload of [
     { ...good, text_sha256: 'abc' }, { ...good, text: '' }, { ...good, terms_version: '<script>' },
     { ...good, placeholder: 'yes' }, { ...good, accepted_at: 'later' }, { ...good, can_accept: undefined }, null,
+    { ...good, business_legal_name: undefined }, { ...good, business_legal_name: 'Example Partner Ltd' },
+    { ...answers.placeholder_accepted, business_legal_name: null }, { ...good, business_legal_name: 'x'.repeat(201) },
   ]) {
     assert.throws(() => parsePartnerTerms(payload), e => e instanceof GoLiveError && e.code === 'bad_response');
   }

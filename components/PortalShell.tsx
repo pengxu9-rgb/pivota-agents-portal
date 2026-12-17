@@ -21,7 +21,8 @@ export default function PortalShell({
 }) {
   const pathname = usePathname();
 
-  if (AUTHLESS_ROUTES.has(pathname)) {
+  // The public copy of the partner terms (/partner-terms/<version>) needs no login.
+  if (AUTHLESS_ROUTES.has(pathname) || pathname.startsWith('/partner-terms/')) {
     return <main className="min-h-screen">{children}</main>;
   }
 
