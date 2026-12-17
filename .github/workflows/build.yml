@@ -47,8 +47,9 @@ jobs:
         with:
           node-version: 22
       - name: Verify setup, credential handling and catalog search
-        run: node --experimental-strip-types --test tests/sandbox*.test.mjs
+        run: node --experimental-strip-types --test tests/sandbox*.test.mjs tests/go-live*.test.mjs
       - name: Build the sandbox experience with browser search
         run: |
           docker build --target builder --build-arg NEXT_PUBLIC_FEATURE_PORTAL_V2=true \
-            --build-arg NEXT_PUBLIC_FEATURE_SANDBOX=true --build-arg NEXT_PUBLIC_SANDBOX_BROWSER_SEARCH=true .
+            --build-arg NEXT_PUBLIC_FEATURE_SANDBOX=true --build-arg NEXT_PUBLIC_SANDBOX_BROWSER_SEARCH=true \
+            --build-arg NEXT_PUBLIC_FEATURE_GO_LIVE=true .

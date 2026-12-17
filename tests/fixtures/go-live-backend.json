@@ -1,0 +1,111 @@
+{
+  "_produced_by": "pivota-backend routes/agent_go_live.partner_view (branch claude/agent-go-live-self-service)",
+  "not_checked": {
+    "agent_id": "agent_portal_app_1",
+    "status": "not_ready",
+    "checked_at": null,
+    "next_check_within_minutes": 30,
+    "checks": [
+      {
+        "name": "agent_active_key",
+        "passed": false,
+        "reason": "not_checked_yet",
+        "fix": "api_keys",
+        "checked_at": null
+      },
+      {
+        "name": "issuer_registered",
+        "passed": false,
+        "reason": "not_checked_yet",
+        "fix": "buyer_identity",
+        "checked_at": null
+      },
+      {
+        "name": "sandbox_issuer",
+        "passed": false,
+        "reason": "not_checked_yet",
+        "fix": "sandbox",
+        "checked_at": null
+      },
+      {
+        "name": "sandbox_purchase_completed",
+        "passed": false,
+        "reason": "not_checked_yet",
+        "fix": "sandbox",
+        "checked_at": null
+      }
+    ]
+  },
+  "not_ready": {
+    "agent_id": "agent_portal_app_1",
+    "status": "not_ready",
+    "checked_at": "2026-12-17T09:00:00+00:00",
+    "next_check_within_minutes": 30,
+    "checks": [
+      {
+        "name": "agent_active_key",
+        "passed": true,
+        "reason": "ok",
+        "fix": "api_keys",
+        "checked_at": "2026-12-17T09:00:00+00:00"
+      },
+      {
+        "name": "issuer_registered",
+        "passed": true,
+        "reason": "ok",
+        "fix": "buyer_identity",
+        "checked_at": "2026-12-17T09:00:00+00:00"
+      },
+      {
+        "name": "sandbox_issuer",
+        "passed": true,
+        "reason": "ok",
+        "fix": "sandbox",
+        "checked_at": "2026-12-17T09:00:00+00:00"
+      },
+      {
+        "name": "sandbox_purchase_completed",
+        "passed": false,
+        "reason": "no_completed_purchase",
+        "fix": "sandbox",
+        "checked_at": "2026-12-17T09:00:00+00:00"
+      }
+    ]
+  },
+  "live": {
+    "agent_id": "agent_portal_app_1",
+    "status": "live",
+    "checked_at": "2026-12-17T09:00:00+00:00",
+    "next_check_within_minutes": 30,
+    "checks": [
+      {
+        "name": "agent_active_key",
+        "passed": true,
+        "reason": "ok",
+        "fix": "api_keys",
+        "checked_at": "2026-12-17T09:00:00+00:00"
+      },
+      {
+        "name": "issuer_registered",
+        "passed": true,
+        "reason": "ok",
+        "fix": "buyer_identity",
+        "checked_at": "2026-12-17T09:00:00+00:00"
+      },
+      {
+        "name": "sandbox_issuer",
+        "passed": true,
+        "reason": "ok",
+        "fix": "sandbox",
+        "checked_at": "2026-12-17T09:00:00+00:00"
+      },
+      {
+        "name": "sandbox_purchase_completed",
+        "passed": true,
+        "reason": "ok",
+        "fix": "sandbox",
+        "checked_at": "2026-12-17T09:00:00+00:00"
+      }
+    ]
+  }
+}

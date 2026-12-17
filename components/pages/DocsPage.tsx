@@ -15,7 +15,7 @@ import StatusBadge from '@/components/portal/StatusBadge';
 import SurfaceCard from '@/components/portal/SurfaceCard';
 import { agentApi } from '@/lib/api-client';
 import { API_CONFIG } from '@/lib/config';
-import { SANDBOX_BROWSER_SEARCH, SANDBOX_ENABLED } from '@/lib/features';
+import { GO_LIVE_ENABLED, SANDBOX_BROWSER_SEARCH, SANDBOX_ENABLED } from '@/lib/features';
 import { SANDBOX_SEARCH_CURL } from '@/lib/sandbox-search';
 import { activationRequest, offlinePreview, previewDescription, purchaseGuide, merchGuide, starter, referralDemo } from '@/lib/developer-journey';
 import { developerStandards } from '@/lib/developer-standards';
@@ -598,12 +598,16 @@ export default function DocsPage() {
               </SurfaceCard>
 
               <SurfaceCard className="p-5">
-                <SectionHeader title="Go live" description="The pilot is by invitation for approved agents and stores, US shipping and USD payments." />
+                <SectionHeader title="Go live" description={GO_LIVE_ENABLED
+                  ? 'Register, finish the checks on the Go live page, and Pivota reviews your agent. US shipping and USD payments.'
+                  : 'The pilot is by invitation for approved agents and stores, US shipping and USD payments.'} />
                 <div className="mt-5 space-y-3">
                   {[
                     {
                       label: 'Before you switch',
-                      body: <>Verify that <InlineCode>get_order</InlineCode> reports <InlineCode>completed</InlineCode>. <a href={activationRequest} className="underline">Request live checkout access</a> before sending real orders.</>,
+                      body: GO_LIVE_ENABLED
+                        ? <>Verify that <InlineCode>get_order</InlineCode> reports <InlineCode>completed</InlineCode> in the sandbox. Your <Link href="/go-live" className="underline">Go live</Link> page shows each check and when your agent is live.</>
+                        : <>Verify that <InlineCode>get_order</InlineCode> reports <InlineCode>completed</InlineCode>. <a href={activationRequest} className="underline">Request live checkout access</a> before sending real orders.</>,
                     },
                     {
                       label: 'Key',

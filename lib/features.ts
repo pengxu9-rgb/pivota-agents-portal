@@ -14,3 +14,6 @@ export const PORTAL_V2_ENABLED = process.env.NEXT_PUBLIC_FEATURE_PORTAL_V2 === '
 // Release the onboarding UI independently of both the portal redesign and gateway CORS.
 export const SANDBOX_ENABLED = process.env.NEXT_PUBLIC_FEATURE_SANDBOX === 'true';
 export const SANDBOX_BROWSER_SEARCH = process.env.NEXT_PUBLIC_SANDBOX_BROWSER_SEARCH === 'true';
+// The Go live status page (backend: GET /agents/{id}/go-live, AGENT_GO_LIVE_ROUTES_ENABLED). Off: no page, no nav
+// entry, and the sandbox and docs keep the invitation copy.
+export const GO_LIVE_ENABLED = process.env.NEXT_PUBLIC_FEATURE_GO_LIVE === 'true';
