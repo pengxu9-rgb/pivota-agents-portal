@@ -29,20 +29,37 @@ function reply(t, payload, status = 200) {
   });
 }
 
+const ANSWERS = ['not_checked', 'not_ready', 'terms_missing', 'live', 'live_caps_lifted', 'paused'];
+
 test('every answer the backend produces parses, in the backend order', async t => {
-  for (const name of ['not_checked', 'not_ready', 'live']) {
+  assert.deepEqual(Object.keys(backend).filter(k => !k.startsWith('_')), ANSWERS);
+  for (const name of ANSWERS) {
     const parsed = parseGoLive(backend[name]);
     assert.deepEqual(parsed.checks.map(c => c.name),
-      ['agent_active_key', 'issuer_registered', 'sandbox_issuer', 'sandbox_purchase_completed']);
+      ['agent_active_key', 'issuer_registered', 'sandbox_issuer', 'sandbox_purchase_completed', 'owner_terms_accepted']);
     assert.equal(parsed.next_check_within_minutes, 30);
   }
   assert.equal(parseGoLive(backend.not_checked).status, 'not_ready');
   assert.deepEqual(parseGoLive(backend.not_checked).checks.map(c => [c.passed, c.reason, c.fix]), [
     [false, 'not_checked_yet', 'api_keys'], [false, 'not_checked_yet', 'buyer_identity'],
-    [false, 'not_checked_yet', 'sandbox'], [false, 'not_checked_yet', 'sandbox']]);
+    [false, 'not_checked_yet', 'sandbox'], [false, 'not_checked_yet', 'sandbox'],
+    [false, 'not_checked_yet', 'partner_terms']]);
   const missing = parseGoLive(backend.not_ready).checks.filter(c => !c.passed);
-  assert.deepEqual(missing.map(c => [c.name, c.reason]), [['sandbox_purchase_completed', 'no_completed_purchase']]);
-  assert.equal(parseGoLive(backend.live).status, 'live');
+  assert.deepEqual(missing.map(c => [c.name, c.reason]), [
+    ['sandbox_purchase_completed', 'no_completed_purchase'], ['owner_terms_accepted', 'terms_not_recorded']]);
+  const terms = parseGoLive(backend.terms_missing);
+  assert.equal(terms.status, 'not_ready', 'every other check passing is not live without the terms record');
+  assert.deepEqual(terms.checks.filter(c => !c.passed).map(c => [c.reason, c.fix]), [['terms_not_recorded', 'partner_terms']]);
+  const live = parseGoLive(backend.live);
+  assert.equal(live.status, 'live');
+  assert.deepEqual(live.starter_limits, {
+    orders_per_day: 10, lift_after_clean_orders: 20,
+    spend_per_day_minor: { USD: 50000, CAD: 70000, SGD: 70000, AUD: 75000 },
+  });
+  assert.equal(parseGoLive(backend.live_caps_lifted).starter_limits, null);
+  assert.equal(parseGoLive(backend.paused).status, 'paused');
+  assert.equal(parseGoLive(backend.paused).starter_limits, null);
+  assert.equal(parseGoLive(backend.not_checked).starter_limits, null);
   reply(t, backend.live);
   assert.equal((await fetchGoLive('agent_portal_app_1', 'fixture')).status, 'live');
 });
@@ -50,6 +67,13 @@ test('every answer the backend produces parses, in the backend order', async t =
 test('a reply that is not the contract is refused, never shown', () => {
   const bad = [
     { ...backend.live, status: 'approved' },
+    { ...backend.live, status: 'in_review' },
+    { ...backend.paused, starter_limits: backend.live.starter_limits },
+    { ...backend.live, starter_limits: undefined },
+    { ...backend.live, starter_limits: { ...backend.live.starter_limits, orders_per_day: 0 } },
+    { ...backend.live, starter_limits: { ...backend.live.starter_limits, spend_per_day_minor: {} } },
+    { ...backend.live, starter_limits: { ...backend.live.starter_limits, spend_per_day_minor: { usd: 1 } } },
+    { ...backend.live, starter_limits: { ...backend.live.starter_limits, spend_per_day_minor: { USD: '5' } } },
     { ...backend.live, checks: backend.live.checks.slice(1) },
     { ...backend.live, checks: [...backend.live.checks].reverse() },
     { ...backend.live, checks: backend.live.checks.map((c, i) => i ? c : { ...c, passed: false }) },

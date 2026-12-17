@@ -599,7 +599,7 @@ export default function DocsPage() {
 
               <SurfaceCard className="p-5">
                 <SectionHeader title="Go live" description={GO_LIVE_ENABLED
-                  ? 'Register, finish the checks on the Go live page, and Pivota reviews your agent. US shipping and USD payments.'
+                  ? 'Register and finish the checks on the Go live page: live purchases open on their own, with starter daily limits at first. US shipping and USD payments.'
                   : 'The pilot is by invitation for approved agents and stores, US shipping and USD payments.'} />
                 <div className="mt-5 space-y-3">
                   {[
