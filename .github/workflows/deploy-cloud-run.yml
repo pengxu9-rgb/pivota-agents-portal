@@ -86,6 +86,7 @@ jobs:
           SANDBOX: ${{ vars.NEXT_PUBLIC_FEATURE_SANDBOX || 'false' }}
           BROWSER_SEARCH: ${{ vars.NEXT_PUBLIC_SANDBOX_BROWSER_SEARCH || 'false' }}
           PORTAL_V2: ${{ vars.NEXT_PUBLIC_FEATURE_PORTAL_V2 || 'false' }}
+          GO_LIVE: ${{ vars.NEXT_PUBLIC_FEATURE_GO_LIVE || 'false' }}
         run: |
           if gcloud artifacts docker images describe "${REPO}:${TAG}" >/dev/null 2>&1; then
             echo "${REPO}:${TAG} already exists; reusing it"; exit 0
@@ -94,7 +95,8 @@ jobs:
           echo "NEXT_PUBLIC_FEATURE_PORTAL_V2=${PORTAL_V2}"
           docker build --build-arg NEXT_PUBLIC_FEATURE_PORTAL_V2="${PORTAL_V2}" \
             --build-arg NEXT_PUBLIC_FEATURE_SANDBOX="${SANDBOX}" \
-            --build-arg NEXT_PUBLIC_SANDBOX_BROWSER_SEARCH="${BROWSER_SEARCH}" -t "${REPO}:${TAG}" .
+            --build-arg NEXT_PUBLIC_SANDBOX_BROWSER_SEARCH="${BROWSER_SEARCH}" \
+            --build-arg NEXT_PUBLIC_FEATURE_GO_LIVE="${GO_LIVE}" -t "${REPO}:${TAG}" .
           docker push "${REPO}:${TAG}"
 
       - name: Deploy

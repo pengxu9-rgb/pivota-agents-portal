@@ -454,7 +454,9 @@ export default function SettingsPage() {
           </SurfaceCard>
         </div>
 
-        <BuyerIdentityIssuers />
+        <div id="buyer-identity" className="scroll-mt-6">
+          <BuyerIdentityIssuers />
+        </div>
       </div>
 
       <ConfirmDialog

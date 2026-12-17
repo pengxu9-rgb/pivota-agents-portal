@@ -110,3 +110,15 @@ textarea {
 .portal-scrollbar::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* Partner terms (lib/partner-terms-view.ts): the text and the owner's acceptance form. */
+.partner-terms-text { display: grid; gap: 0.75rem; line-height: 1.55; }
+.partner-terms-text .partner-terms-title { font-size: 1.25rem; font-weight: 600; }
+.partner-terms-text h3 { font-size: 1rem; font-weight: 600; margin-top: 0.5rem; }
+.partner-terms-text ul { list-style: disc; padding-left: 1.25rem; display: grid; gap: 0.4rem; }
+.partner-terms-text a { text-decoration: underline; }
+.partner-terms-accept { display: grid; gap: 0.6rem; max-width: 40rem; }
+.partner-terms-accept input[type="text"] { border: 1px solid var(--portal-border-strong); border-radius: 6px; padding: 0.4rem 0.6rem; }
+.partner-terms-authority { display: flex; gap: 0.5rem; align-items: flex-start; }
+.partner-terms-accept button { justify-self: start; border: 1px solid var(--portal-border-strong); border-radius: 6px; padding: 0.4rem 1rem; font-weight: 600; }
+.partner-terms-accept button:disabled { opacity: 0.5; cursor: not-allowed; }

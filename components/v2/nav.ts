@@ -1,6 +1,6 @@
-import { SANDBOX_ENABLED } from '@/lib/features';
+import { GO_LIVE_ENABLED, SANDBOX_ENABLED } from '@/lib/features';
 import type { ComponentType, SVGProps } from 'react';
-import { BookOpen, FlaskConical, House, KeyRound, ScrollText, Settings, ShoppingCart, Wallet, Webhook } from 'lucide-react';
+import { BookOpen, FlaskConical, House, KeyRound, Rocket, ScrollText, Settings, ShoppingCart, Wallet, Webhook } from 'lucide-react';
 
 export type V2NavItem = {
   name: string;
@@ -19,6 +19,7 @@ export const V2_NAV_MAIN: V2NavItem[] = [
 
 export const V2_NAV_DEVELOPERS: V2NavItem[] = [
   ...(SANDBOX_ENABLED ? [{ name: 'Sandbox', href: '/sandbox', icon: FlaskConical }] : []),
+  ...(GO_LIVE_ENABLED ? [{ name: 'Go live', href: '/go-live', icon: Rocket }] : []),
   { name: 'API keys', href: '/api-keys', icon: KeyRound },
   { name: 'Webhooks', href: '/webhooks', icon: Webhook },
   { name: 'Logs', href: '/logs', icon: ScrollText, aliases: ['/api-usage', '/analytics', '/endpoints'] },
