@@ -81,7 +81,7 @@
       {
         "name": "owner_terms_accepted",
         "passed": false,
-        "reason": "terms_not_recorded",
+        "reason": "terms_placeholder",
         "fix": "partner_terms",
         "checked_at": "2026-12-17T09:00:00+00:00"
       }
@@ -125,7 +125,7 @@
       {
         "name": "owner_terms_accepted",
         "passed": false,
-        "reason": "terms_not_recorded",
+        "reason": "terms_not_accepted",
         "fix": "partner_terms",
         "checked_at": "2026-12-17T09:00:00+00:00"
       }
@@ -272,5 +272,44 @@
       }
     ],
     "starter_limits": null
+  },
+  "_terms": {
+    "_produced_by": "pivota-backend routes/agent_go_live.terms_view (rev 3)",
+    "placeholder": {
+      "agent_id": "agent_portal_app_1",
+      "terms_version": "placeholder-2026-12-17",
+      "text": "PLACEHOLDER: these are not Pivota's partner terms.\n\nPivota has not published its partner terms for agents yet. This text stands in for them so the acceptance step can be\nbuilt and tried. Accepting it is recorded, but it does not open live purchases. When the real terms are published,\nthe account owner is asked to accept them here.\n",
+      "text_sha256": "f404f8fdec2bcadf1253dc80672a41c08b7548137fc236bb9603bf637519f65f",
+      "placeholder": true,
+      "accepted_at": null,
+      "can_accept": true
+    },
+    "placeholder_accepted": {
+      "agent_id": "agent_portal_app_1",
+      "terms_version": "placeholder-2026-12-17",
+      "text": "PLACEHOLDER: these are not Pivota's partner terms.\n\nPivota has not published its partner terms for agents yet. This text stands in for them so the acceptance step can be\nbuilt and tried. Accepting it is recorded, but it does not open live purchases. When the real terms are published,\nthe account owner is asked to accept them here.\n",
+      "text_sha256": "f404f8fdec2bcadf1253dc80672a41c08b7548137fc236bb9603bf637519f65f",
+      "placeholder": true,
+      "accepted_at": "2026-12-17T11:00:00+00:00",
+      "can_accept": true
+    },
+    "real_not_accepted": {
+      "agent_id": "agent_portal_app_1",
+      "terms_version": "terms-2027-01",
+      "text": "Partner terms (test text).\n\nSection 1. ...\n",
+      "text_sha256": "07a40e516b5405fa644adbff45359e1d3489943cf43dfde48e0765eebdd13243",
+      "placeholder": false,
+      "accepted_at": null,
+      "can_accept": true
+    },
+    "staff_view_of_it": {
+      "agent_id": "agent_portal_app_1",
+      "terms_version": "placeholder-2026-12-17",
+      "text": "PLACEHOLDER: these are not Pivota's partner terms.\n\nPivota has not published its partner terms for agents yet. This text stands in for them so the acceptance step can be\nbuilt and tried. Accepting it is recorded, but it does not open live purchases. When the real terms are published,\nthe account owner is asked to accept them here.\n",
+      "text_sha256": "f404f8fdec2bcadf1253dc80672a41c08b7548137fc236bb9603bf637519f65f",
+      "placeholder": true,
+      "accepted_at": "2026-12-17T11:00:00+00:00",
+      "can_accept": false
+    }
   }
 }

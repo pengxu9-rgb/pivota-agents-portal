@@ -50,7 +50,7 @@ const FIXES = new Set<GoLiveFix>(['api_keys', 'buyer_identity', 'sandbox', 'part
 const REASONS = new Set([
   'ok', 'not_checked_yet', 'agent_missing', 'agent_inactive', 'no_live_key', 'no_issuer', 'jwks_unreachable',
   'sandbox_not_set_up', 'no_sandbox_issuer', 'no_completed_purchase', 'sandbox_unavailable', 'check_failed',
-  'terms_not_recorded',
+  'terms_placeholder', 'terms_not_accepted',
 ]);
 
 function check(valid: unknown): asserts valid {
@@ -97,13 +97,16 @@ export function parseGoLive(data: unknown): GoLive {
   return { status: status as GoLiveStatus, checked_at, next_check_within_minutes, checks: rows, starter_limits: limits };
 }
 
-export async function fetchGoLive(agentId: string, token: string): Promise<GoLive> {
-  if (!token || !/^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,49}$/.test(agentId)) throw new GoLiveError(401, 'log_in_again');
+const AGENT_ID = /^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,49}$/;
+
+async function call(agentId: string, token: string, path: '' | '/terms', body?: object): Promise<Response> {
+  if (!token || !AGENT_ID.test(agentId)) throw new GoLiveError(401, 'log_in_again');
   let response: Response;
   try {
-    response = await fetch(`${getPublicApiBaseUrl()}/agents/${encodeURIComponent(agentId)}/go-live`, {
+    response = await fetch(`${getPublicApiBaseUrl()}/agents/${encodeURIComponent(agentId)}/go-live${path}`, {
       redirect: 'error', credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(30_000),
-      headers: { Authorization: `Bearer ${token}` },
+      ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}),
+      headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
     });
   } catch {
     throw new GoLiveError(0, 'unavailable');
@@ -111,6 +114,45 @@ export async function fetchGoLive(agentId: string, token: string): Promise<GoLiv
   if (response.status === 401) throw new GoLiveError(401, 'log_in_again');
   if (response.status === 403) throw new GoLiveError(403, 'not_owner');
   if (response.status === 404) throw new GoLiveError(404, 'disabled');
+  if (response.status === 409) throw new GoLiveError(409, 'terms_changed');
   if (!response.ok) throw new GoLiveError(response.status, 'unavailable');
+  return response;
+}
+
+export async function fetchGoLive(agentId: string, token: string): Promise<GoLive> {
+  const response = await call(agentId, token, '');
   return parseGoLive(await response.json().catch(() => null));
+}
+
+// GET/POST /agents/{agent_id}/go-live/terms: the partner terms in force, shown on the page in full (no outside link).
+// Accepting sends back exactly the version and text hash the page showed; the backend refuses any other (409).
+export type PartnerTerms = {
+  terms_version: string;
+  text: string;
+  text_sha256: string;
+  placeholder: boolean;
+  accepted_at: string | null;
+  can_accept: boolean;
+};
+
+export function parsePartnerTerms(data: unknown): PartnerTerms {
+  check(data && typeof data === 'object' && !Array.isArray(data));
+  const { terms_version, text, text_sha256, placeholder, accepted_at, can_accept } = data as Record<string, unknown>;
+  check(typeof terms_version === 'string' && /^[A-Za-z0-9._-]{1,64}$/.test(terms_version));
+  check(typeof text === 'string' && text.length > 0 && text.length <= 100_000);
+  check(typeof text_sha256 === 'string' && /^[0-9a-f]{64}$/.test(text_sha256));
+  check(typeof placeholder === 'boolean' && typeof can_accept === 'boolean' && timestamp(accepted_at));
+  return { terms_version, text, text_sha256, placeholder, accepted_at, can_accept };
+}
+
+export async function fetchPartnerTerms(agentId: string, token: string): Promise<PartnerTerms> {
+  const response = await call(agentId, token, '/terms');
+  return parsePartnerTerms(await response.json().catch(() => null));
+}
+
+export async function acceptPartnerTerms(agentId: string, token: string, shown: PartnerTerms): Promise<PartnerTerms> {
+  const response = await call(agentId, token, '/terms', {
+    terms_version: shown.terms_version, text_sha256: shown.text_sha256,
+  });
+  return parsePartnerTerms(await response.json().catch(() => null));
 }

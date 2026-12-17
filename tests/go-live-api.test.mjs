@@ -9,7 +9,8 @@ const hooks = registerHooks({
     return next(name === './config' ? './config.ts' : name, context);
   },
 });
-const { fetchGoLive, GoLiveError, parseGoLive } = await import('../lib/go-live-api.ts');
+const { acceptPartnerTerms, fetchGoLive, fetchPartnerTerms, GoLiveError, parseGoLive, parsePartnerTerms } =
+  await import('../lib/go-live-api.ts');
 hooks.deregister();
 
 // Produced by the backend's own serializer (pivota-backend routes/agent_go_live.partner_view), not written by hand:
@@ -46,10 +47,10 @@ test('every answer the backend produces parses, in the backend order', async t =
     [false, 'not_checked_yet', 'partner_terms']]);
   const missing = parseGoLive(backend.not_ready).checks.filter(c => !c.passed);
   assert.deepEqual(missing.map(c => [c.name, c.reason]), [
-    ['sandbox_purchase_completed', 'no_completed_purchase'], ['owner_terms_accepted', 'terms_not_recorded']]);
+    ['sandbox_purchase_completed', 'no_completed_purchase'], ['owner_terms_accepted', 'terms_placeholder']]);
   const terms = parseGoLive(backend.terms_missing);
   assert.equal(terms.status, 'not_ready', 'every other check passing is not live without the terms record');
-  assert.deepEqual(terms.checks.filter(c => !c.passed).map(c => [c.reason, c.fix]), [['terms_not_recorded', 'partner_terms']]);
+  assert.deepEqual(terms.checks.filter(c => !c.passed).map(c => [c.reason, c.fix]), [['terms_not_accepted', 'partner_terms']]);
   const live = parseGoLive(backend.live);
   assert.equal(live.status, 'live');
   assert.deepEqual(live.starter_limits, {
@@ -98,4 +99,45 @@ test('refusals map to codes, and a bad agent id or token never reaches the netwo
   t.mock.method(globalThis, 'fetch', async () => { throw new Error('must not be called'); });
   await assert.rejects(fetchGoLive('../agents', 'fixture'), e => e.code === 'log_in_again');
   await assert.rejects(fetchGoLive('agent_portal_app_1', ''), e => e.code === 'log_in_again');
+});
+
+test('the partner terms the backend produces parse, and accepting sends back exactly what was shown', async t => {
+  const answers = backend._terms;
+  for (const name of ['placeholder', 'placeholder_accepted', 'real_not_accepted', 'staff_view_of_it']) {
+    const parsed = parsePartnerTerms(answers[name]);
+    assert.equal(parsed.text, answers[name].text);
+  }
+  assert.equal(parsePartnerTerms(answers.placeholder).placeholder, true);
+  assert.equal(parsePartnerTerms(answers.real_not_accepted).placeholder, false);
+  assert.equal(parsePartnerTerms(answers.staff_view_of_it).can_accept, false);
+  const termsUrl = `${url}/terms`;
+  t.mock.method(globalThis, 'fetch', async (to, options) => {
+    assert.equal(to, termsUrl);
+    assert.equal(options.headers.Authorization, 'Bearer fixture');
+    assert.equal(options.redirect, 'error');
+    if (options.method === undefined) return Response.json(answers.placeholder);
+    assert.equal(options.method, 'POST');
+    assert.equal(options.headers['Content-Type'], 'application/json');
+    assert.deepEqual(JSON.parse(options.body), {
+      terms_version: answers.placeholder.terms_version, text_sha256: answers.placeholder.text_sha256,
+    });
+    return Response.json(answers.placeholder_accepted);
+  });
+  const shown = await fetchPartnerTerms('agent_portal_app_1', 'fixture');
+  const accepted = await acceptPartnerTerms('agent_portal_app_1', 'fixture', shown);
+  assert.equal(accepted.accepted_at, answers.placeholder_accepted.accepted_at);
+});
+
+test('terms that changed meanwhile, or a reply off the contract, are refused', async t => {
+  const answers = backend._terms;
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ detail: 'terms_changed' }, { status: 409 }));
+  await assert.rejects(acceptPartnerTerms('agent_portal_app_1', 'fixture', parsePartnerTerms(answers.placeholder)),
+    e => e.code === 'terms_changed');
+  const good = answers.placeholder;
+  for (const payload of [
+    { ...good, text_sha256: 'abc' }, { ...good, text: '' }, { ...good, terms_version: '<script>' },
+    { ...good, placeholder: 'yes' }, { ...good, accepted_at: 'later' }, { ...good, can_accept: undefined }, null,
+  ]) {
+    assert.throws(() => parsePartnerTerms(payload), e => e instanceof GoLiveError && e.code === 'bad_response');
+  }
 });

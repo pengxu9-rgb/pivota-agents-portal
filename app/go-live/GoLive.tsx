@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Check, RefreshCw, Rocket } from 'lucide-react';
 import {
-  fetchGoLive, GoLiveError, type GoLive as GoLiveState, type GoLiveCheck, type GoLiveFix, type StarterLimits,
+  acceptPartnerTerms, fetchGoLive, fetchPartnerTerms, GoLiveError, type GoLive as GoLiveState, type GoLiveCheck,
+  type GoLiveFix, type PartnerTerms, type StarterLimits,
 } from '@/lib/go-live-api';
 import s from '../sandbox/sandbox.module.css';
 
@@ -44,16 +45,77 @@ const REASON: Record<string, string> = {
   no_completed_purchase: 'Complete one simulated purchase in your sandbox.',
   sandbox_unavailable: 'The sandbox did not answer during the last check. It is checked again automatically.',
   check_failed: 'This check could not run. It is retried automatically.',
-  terms_not_recorded: 'Accepting the partner terms here is not available yet. Pivota will ask the account owner when it is.',
+  terms_placeholder: 'Pivota’s partner terms are not published yet. Live purchases open after the account owner accepts the published terms below.',
+  terms_not_accepted: 'The account owner needs to accept the current partner terms below.',
 };
 
-// partner_terms has no page yet: the check says so, with no link.
-const FIX: Record<GoLiveFix, { href: string; label: string } | null> = {
+// partner_terms is fixed on this page (the section below), never on another site.
+const FIX: Record<GoLiveFix, { href: string; label: string }> = {
   api_keys: { href: '/api-keys', label: 'API keys' },
   buyer_identity: { href: '/settings#buyer-identity', label: 'Buyer identity' },
   sandbox: { href: '/sandbox', label: 'Sandbox' },
-  partner_terms: null,
+  partner_terms: { href: '#partner-terms', label: 'Partner terms' },
 };
+
+function Terms({ reload }: { reload: () => void }) {
+  const [terms, setTerms] = useState<PartnerTerms | null>(null);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    const id = localStorage.getItem('agent_id');
+    const token = localStorage.getItem('agent_token');
+    if (!id || !token) return;
+    try {
+      setTerms(await fetchPartnerTerms(id, token));
+    } catch {
+      setMessage('Could not load the partner terms. Refresh to try again.');
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function accept() {
+    const id = localStorage.getItem('agent_id');
+    const token = localStorage.getItem('agent_token');
+    if (!terms || !id || !token || busy) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      setTerms(await acceptPartnerTerms(id, token, terms));
+      setMessage('Accepted. The next check picks it up.');
+      reload();
+    } catch (e) {
+      if (e instanceof GoLiveError && e.code === 'terms_changed') {
+        setMessage('The terms changed while you were reading. Read the new version below.');
+        await load();
+      } else if (e instanceof GoLiveError && e.code === 'not_owner') {
+        setMessage('Only the account owner can accept the partner terms.');
+      } else {
+        setMessage('Could not record your acceptance. Try again.');
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className={s.panel} id="partner-terms" aria-labelledby="partner-terms-title">
+    <h2 id="partner-terms-title">Partner terms</h2>
+    {message && <p role="status">{message}</p>}
+    {!terms ? (!message && <p role="status">Loading the partner terms…</p>) : <>
+      <p>Version <code>{terms.terms_version}</code>{terms.accepted_at ? ` · accepted ${when(terms.accepted_at)}` : ''}</p>
+      {terms.placeholder && <p className={s.info}>These are placeholder terms. Accepting them is recorded, but live
+        purchases open only after Pivota publishes its partner terms and the account owner accepts them.</p>}
+      <div tabIndex={0} aria-label="Partner terms text"
+        style={{ whiteSpace: 'pre-wrap', maxHeight: '20rem', overflowY: 'auto' }}>{terms.text}</div>
+      {terms.accepted_at ? <p><Check aria-label="Accepted" /> Accepted.</p>
+        : terms.can_accept ? <button className={s.button} disabled={busy} onClick={() => void accept()}>
+            I accept these partner terms
+          </button>
+          : <p>Only the account owner can accept the partner terms.</p>}
+    </>}
+  </section>;
+}
 
 function money(minor: number, currency: string) {
   return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(minor / 100);
@@ -135,12 +197,15 @@ export default function GoLive() {
             <h2>{TITLE[c.name]}</h2>
             {c.passed ? <p>Done.</p> : <>
               <p>{REASON[c.reason] ?? REASON.check_failed}</p>
-              {FIX[c.fix] && <Link className={s.button} href={FIX[c.fix]!.href}>Fix in {FIX[c.fix]!.label} <ArrowRight /></Link>}
+              {c.fix === 'partner_terms'
+                ? <a className={s.button} href={FIX[c.fix].href}>Read the partner terms <ArrowRight /></a>
+                : <Link className={s.button} href={FIX[c.fix].href}>Fix in {FIX[c.fix].label} <ArrowRight /></Link>}
             </>}
           </div>
         </div>)}
       </section>
       {state.starter_limits && <Limits limits={state.starter_limits} />}
+      <Terms reload={() => void load()} />
       <p>Last checked {when(state.checked_at)}. Checks run again within {state.next_check_within_minutes} minutes.</p>
     </>}
   </div>;
