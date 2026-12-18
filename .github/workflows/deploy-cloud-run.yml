@@ -77,9 +77,12 @@ jobs:
       # redeployed as-is instead of rebuilt. Build args default to the production
       # values inside the Dockerfile.
       #
-      # NEXT_PUBLIC_FEATURE_PORTAL_V2 (repository variable, default "false") is baked into
-      # the image at build time. Because an existing tag is reused, changing the variable
-      # takes effect only with the next commit on main, not on a re-run of this one.
+      # NEXT_PUBLIC_FEATURE_PORTAL_V2, NEXT_PUBLIC_FEATURE_SANDBOX, NEXT_PUBLIC_SANDBOX_BROWSER_SEARCH
+      # and NEXT_PUBLIC_FEATURE_GO_LIVE (repository variables, default "false") are baked into
+      # the image at build time. Because an existing tag is reused, changing a variable
+      # takes effect only with the next commit on main, not on a re-run or a manual dispatch
+      # of this one (2026-12-18: a dispatch after setting NEXT_PUBLIC_FEATURE_GO_LIVE reused
+      # the image and shipped the flag off).
       - name: Build and push
         env:
           TAG: ${{ steps.meta.outputs.tag }}
