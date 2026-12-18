@@ -34,12 +34,6 @@ test('the real terms render as headings, paragraphs, bullets, bold, code and our
   assert.ok(!out.includes('**') && !out.includes('](') && !out.includes('## '), 'no markdown syntax left showing');
 });
 
-test('the bold section 11 and 12 notice is the text\'s line 7, shown again above the box', () => {
-  const notice = md.noticeOf(md.parseTerms(REAL));
-  assert.equal(notice, REAL.split('\n')[6].replace(/^\*\*|\*\*$/g, ''));
-  assert.match(notice, /^Section 11 limits liability .* Section 12 gives Hong Kong courts exclusive jurisdiction\.$/);
-});
-
 test('HTML in the text is shown as text, never markup', () => {
   const out = html('# <script>alert(1)</script>\n\nA <img src=x onerror=alert(1)> and **<b>bold</b>** & `<i>`\n'
     + '\n- <a href="https://evil.example">x</a>\n');
@@ -75,7 +69,7 @@ test('only https://pivota.cc/... and mailto:support@pivota.cc are links; any oth
 
 function form(props) {
   return renderToStaticMarkup(h(AcceptForm, {
-    version: '2026-12-17', notice: 'Section 11 limits liability.', name: '', checked: false, busy: false,
+    version: '2026-12-17', name: '', checked: false, busy: false,
     onName() {}, onChecked() {}, onAccept() {}, ...props,
   }));
 }
@@ -88,7 +82,7 @@ test('Accept stays disabled until the box is ticked and the business legal name 
   assert.ok(!/type="checkbox"[^>]*checked/.test(start), 'the box starts unticked');
   assert.ok(start.includes('I am authorized to bind [business legal name] and agree on its behalf to the Pivota '
     + 'Partner Terms, version 2026-12-17.'));
-  assert.ok(start.includes('<strong>Section 11 limits liability.</strong>'), 'the notice sits above the box');
+  assert.ok(!start.includes('<strong>'), 'no callout above the box: the section 11 and 12 line shows only in the terms text');
   assert.ok(button(form({ checked: true })).includes('disabled'), 'ticked, no name');
   assert.ok(button(form({ checked: true, name: '   ' })).includes('disabled'), 'ticked, a blank name');
   assert.ok(button(form({ name: 'Example Partner Ltd' })).includes('disabled'), 'named, not ticked');

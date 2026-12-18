@@ -41,7 +41,6 @@ export function TermsText({ text }: { text: string }) {
 
 export type AcceptFormProps = {
   version: string;
-  notice: string | null;
   name: string;
   checked: boolean;
   busy: boolean;
@@ -61,7 +60,6 @@ export function AcceptForm(props: AcceptFormProps) {
       if (ready && !props.busy) props.onAccept();
     },
   },
-  props.notice ? h('p', { className: 'partner-terms-notice' }, h('strong', null, props.notice)) : null,
   h('label', { htmlFor: 'partner-terms-legal-name' }, 'Business legal name'),
   h('input', {
     id: 'partner-terms-legal-name', name: 'business_legal_name', type: 'text', required: true, maxLength: 200,

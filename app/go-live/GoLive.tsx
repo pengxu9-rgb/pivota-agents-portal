@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Check, RefreshCw, Rocket } from 'lucide-react';
@@ -8,7 +8,7 @@ import {
   acceptPartnerTerms, fetchGoLive, fetchPartnerTerms, GoLiveError, type GoLive as GoLiveState, type GoLiveCheck,
   type GoLiveFix, type PartnerTerms, type StarterLimits,
 } from '@/lib/go-live-api';
-import { acceptReady, noticeOf, parseTerms } from '@/lib/partner-terms-markdown';
+import { acceptReady } from '@/lib/partner-terms-markdown';
 import { AcceptForm, TermsText } from '@/lib/partner-terms-view';
 import s from '../sandbox/sandbox.module.css';
 
@@ -66,7 +66,6 @@ function Terms({ reload }: { reload: () => void }) {
   const [busy, setBusy] = useState(false);
   const [name, setName] = useState('');
   const [checked, setChecked] = useState(false);
-  const notice = useMemo(() => (terms ? noticeOf(parseTerms(terms.text)) : null), [terms]);
 
   const load = useCallback(async () => {
     const id = localStorage.getItem('agent_id');
@@ -122,7 +121,7 @@ function Terms({ reload }: { reload: () => void }) {
         <TermsText text={terms.text} />
       </div>
       {terms.accepted_at ? <p><Check aria-label="Accepted" /> Accepted.</p>
-        : terms.can_accept ? <AcceptForm version={terms.terms_version} notice={notice} name={name} checked={checked}
+        : terms.can_accept ? <AcceptForm version={terms.terms_version} name={name} checked={checked}
             busy={busy} onAccept={() => void accept()} onChecked={setChecked}
             onName={value => { setName(value); setChecked(false); }} />
           : <p>Only the account owner can accept the partner terms.</p>}
