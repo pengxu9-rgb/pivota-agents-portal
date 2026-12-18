@@ -122,17 +122,6 @@ export function parseTerms(text: string): Block[] {
   return blocks;
 }
 
-/** The terms' bold notice paragraph (2026-12-17: the section 11 and 12 notice, its line 7): the first paragraph that
- * is wholly bold. Shown again above the acceptance box. */
-export function noticeOf(blocks: Block[]): string | null {
-  for (const block of blocks) {
-    if (block.kind === 'p' && block.children.length === 1 && block.children[0].kind === 'strong') {
-      return plainText(block.children);
-    }
-  }
-  return null;
-}
-
 /** The business legal name as it is sent: outer spaces trimmed; null when blank, over 200 characters, or holding a
  * control or format character (the backend refuses those too). */
 export function legalName(value: unknown): string | null {
