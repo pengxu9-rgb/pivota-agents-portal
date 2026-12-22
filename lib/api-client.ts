@@ -666,11 +666,11 @@ class AgentApiClient {
   }
 
   /** The agent's orders, read with the portal session (GET /agents/{agent_id}/orders). */
-  async getOrders(limit: number = 50) {
+  async getOrders(limit: number = 50, offset: number = 0) {
     const agentId = this.requireStoredAgentId();
 
     const response = await this.client.get(`/agents/${encodeURIComponent(agentId)}/orders`, {
-      params: { limit },
+      params: { limit, offset },
     });
     return response.data.orders || [];
   }
