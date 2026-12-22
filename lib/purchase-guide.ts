@@ -41,12 +41,27 @@ export const PURCHASE_STEPS: GuideStep[] = [
   },
   {
     title: 'Give the buyer the AgenPaz link',
-    text: 'When `next_action.action_url` is present, hand it to the buyer unchanged, including everything after `#`. Do this for every `next_action`, whatever its `kind`: the buyer may first add a card, then approve. Each `get_order` answer has a fresh link and `next_action.expires_at`; use the newest. Open it in the system browser, SFSafariViewController (iOS) or Chrome Custom Tabs (Android). Never use an iframe or an embedded WebView: passkeys may not work there. Treat the link as the buyer’s credential, and never approve for the buyer.',
+    text: 'When `next_action.action_url` is present, hand it to the buyer unchanged, including everything after `#`. Do this for every `next_action`, whatever its `kind`: the buyer may first add a card, then approve. Each `get_order` answer has a fresh link and `next_action.expires_at`; use the newest. Apps open it in the phone’s default browser, or an in-app browser tab, never an iframe or an embedded WebView: see “Opening buyer pages”. Treat the link as the buyer’s credential, and never approve for the buyer.',
   },
   {
     title: 'Follow it: `get_order`',
     text: 'Call `get_order` with the `order_id`, waiting `poll_after_seconds` between calls, until `status` is `completed`, `failed`, `refused` or `expired`. There are no webhooks for these purchases. If `reconciliation_required` is true or `retry_allowed` is false, keep polling the same order and never start another.',
   },
+];
+
+/** One sentence for the places that only need the rule; OPEN_LINK_RULES has the detail. */
+export const OPEN_LINK_SUMMARY =
+  'Open buyer pages in the phone’s default browser. An in-app browser tab (SFSafariViewController on iOS, Chrome Custom Tabs on Android) also works. Never use an iframe or an embedded WebView: passkeys may not work there.';
+
+export const OPEN_LINK_RULES: string[] = [
+  'This covers every page we give you for the buyer: adding a card, approving, checkout links, choosing a product, and baskets.',
+  'Best: the phone’s default browser. iOS: `UIApplication.shared.open(url)`. Android: an `ACTION_VIEW` intent.',
+  'Also fine: an in-app browser tab, meaning SFSafariViewController on iOS or Chrome Custom Tabs on Android. On iOS each app’s tab keeps its own cookies, so the default browser is better for buyers who use more than one assistant.',
+  'Never: an iframe or an embedded WebView (WKWebView, Android WebView). The buyer’s passkey may not work there.',
+  'In a messenger, send the link as a normal link. If it opens inside the messenger and the passkey does not appear, tell the buyer to choose “Open in browser”.',
+  'On a website, open the link in a new browser tab.',
+  'Keep the whole link, including everything after `#`.',
+  'Do not wait for the page to return the buyer to your app. Poll `get_order` and update your own screen when the state changes.',
 ];
 
 export const CATALOG_PURCHASE =

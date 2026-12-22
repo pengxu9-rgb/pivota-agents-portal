@@ -2,7 +2,7 @@ import { DOOR_EXAMPLES, FIRST_CALL, NATIVE_MCP_RESOURCE, OAUTH_METADATA_URL, UCP
 import { purchaseGuide, starter } from '@/lib/developer-journey';
 import { GO_LIVE_ENABLED } from '@/lib/features';
 import {
-  CATALOG_PURCHASE, ERROR_SHAPE, FIELD_FORMATS, GO_LIVE_STEPS, ORDER_NOTES, ORDER_STATES, PRODUCT_URL_RULES, PURCHASE_ERRORS,
+  CATALOG_PURCHASE, ERROR_SHAPE, FIELD_FORMATS, GO_LIVE_STEPS, OPEN_LINK_RULES, ORDER_NOTES, ORDER_STATES, PRODUCT_URL_RULES, PURCHASE_ERRORS,
   PURCHASE_EXAMPLES, PURCHASE_INTRO, PURCHASE_STEPS, REFUSAL_CAUSES, SANDBOX_PURCHASE, TOKEN_EXAMPLE, TOKEN_RULES,
 } from '@/lib/purchase-guide';
 import { SANDBOX_ITEM_CURL, SANDBOX_SEARCH_CURL } from '@/lib/sandbox-search';
@@ -115,6 +115,10 @@ export function buildLlmsText(): string {
     'A `get_order` answer, parsed from `result.content[0].text`:',
     '',
     code(PURCHASE_EXAMPLES.orderAnswer, 'json'),
+    '',
+    '### Opening buyer pages',
+    '',
+    ...list(OPEN_LINK_RULES),
     '',
     '### Field formats',
     '',
