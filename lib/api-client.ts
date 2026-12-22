@@ -675,20 +675,6 @@ class AgentApiClient {
     return response.data.orders || [];
   }
 
-  async refundOrder(orderId: string) {
-    // Call real backend API - requires X-API-Key
-    try {
-      const { apiKey } = await this.resolveOperationalApiKey();
-      const response = await this.client.post(`/agent/v1/orders/${orderId}/refund`, {}, {
-        headers: { 'X-API-Key': apiKey }
-    });
-    return response.data;
-    } catch (error) {
-      logError('Failed to refund order:', error);
-      throw error;
-    }
-  }
-
   async cancelOrder(orderId: string) {
     // Call real backend API - requires X-API-Key
     try {
