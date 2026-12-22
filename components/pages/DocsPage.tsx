@@ -502,9 +502,9 @@ export default function DocsPage() {
                   </p>
                 </div>
                 <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Without it</p>
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Without a token or sid</p>
                   <p className="mt-2">
-                    <InlineCode>start_purchase</InlineCode> answers <InlineCode>USER_AUTH_REQUIRED</InlineCode>. A buyer reference header alone is not enough.
+                    <InlineCode>start_purchase</InlineCode> answers <InlineCode>USER_AUTH_REQUIRED</InlineCode>. A valid token with no <InlineCode>sid</InlineCode> is refused too, and a buyer reference header alone is not enough.
                   </p>
                 </div>
               </div>
