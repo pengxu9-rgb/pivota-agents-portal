@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Download, Package, RefreshCw, RotateCcw, Search, ShoppingCart, Truck, XCircle } from 'lucide-react';
+import { Download, Package, RefreshCw, Search, ShoppingCart, Truck, XCircle } from 'lucide-react';
 import ConfirmDialog from '@/components/portal/ConfirmDialog';
 import EmptyState from '@/components/portal/EmptyState';
 import InlineNotice from '@/components/portal/InlineNotice';
@@ -51,7 +51,7 @@ export default function OrdersPage() {
   const [statusMessage, setStatusMessage] = useState<{ tone: 'success' | 'critical'; text: string } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadErrorKind, setLoadErrorKind] = useState<OrdersLoadErrorKind | null>(null);
-  const [pendingAction, setPendingAction] = useState<{ type: 'refund' | 'cancel'; orderId: string } | null>(null);
+  const [pendingAction, setPendingAction] = useState<{ type: 'cancel'; orderId: string } | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<any | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -104,19 +104,11 @@ export default function OrdersPage() {
 
     setActionLoading(true);
     try {
-      if (pendingAction.type === 'refund') {
-        await agentApi.refundOrder(pendingAction.orderId);
-        setStatusMessage({
-          tone: 'success',
-          text: 'Refund initiated successfully.',
-        });
-      } else {
-        await agentApi.cancelOrder(pendingAction.orderId);
-        setStatusMessage({
-          tone: 'success',
-          text: 'Order cancelled successfully.',
-        });
-      }
+      await agentApi.cancelOrder(pendingAction.orderId);
+      setStatusMessage({
+        tone: 'success',
+        text: 'Order cancelled successfully.',
+      });
 
       setPendingAction(null);
       await loadOrders();
@@ -124,10 +116,8 @@ export default function OrdersPage() {
       setStatusMessage({
         tone: 'critical',
         text: isActiveApiKeyError(error)
-          ? `${pendingAction.type === 'refund' ? 'Refunds' : 'Cancels'} run with your agent's API key, which this browser doesn't hold. Call POST /agent/v1/orders/${pendingAction.orderId}/${pendingAction.type} from your server.`
-          : pendingAction.type === 'refund'
-            ? `Refund failed: ${error.response?.data?.detail || error.message}`
-            : `Cancel failed: ${error.response?.data?.detail || error.message}`,
+          ? `Cancels run with your agent's API key, which this browser doesn't hold. Call POST /agent/v1/orders/${pendingAction.orderId}/${pendingAction.type} from your server.`
+          : `Cancel failed: ${error.response?.data?.detail || error.message}`,
       });
     } finally {
       setActionLoading(false);
@@ -190,11 +180,13 @@ export default function OrdersPage() {
     [orders, searchTerm, statusFilter],
   );
 
+  const hasPaidOrders = filteredOrders.some((order) => order.status === 'paid' || order.status === 'completed');
+
   return (
     <div className="min-h-screen bg-transparent">
       <PageHeader
         title="Orders"
-        description="Orders your agent placed, with their payment status, timeline and refunds."
+        description="Orders your agent placed, with their payment status and timeline."
         badge={<StatusBadge tone="production">Production</StatusBadge>}
         actions={
           <>
@@ -279,70 +271,68 @@ export default function OrdersPage() {
                 description="Orders will appear here after your integration starts creating or syncing checkout flow activity."
               />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="min-w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-[var(--portal-border)] text-left text-xs uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">
-                      <th className="px-3 py-3 font-semibold">Order</th>
-                      <th className="px-3 py-3 font-semibold">Customer</th>
-                      <th className="px-3 py-3 font-semibold">Amount</th>
-                      <th className="px-3 py-3 font-semibold">Status</th>
-                      <th className="px-3 py-3 font-semibold">Created</th>
-                      <th className="px-3 py-3 font-semibold">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredOrders.map((order) => (
-                      <tr key={order.id} className="border-b border-[var(--portal-border)] last:border-b-0">
-                        <td className="px-3 py-4 font-mono text-[var(--portal-fg)]">{order.order_number || order.id}</td>
-                        <td className="px-3 py-4 text-[var(--portal-fg-muted)]">{order.customer_email || 'Guest'}</td>
-                        <td className="px-3 py-4 tabular-nums text-[var(--portal-fg)]">${(order.total_amount || 0).toFixed(2)}</td>
-                        <td className="px-3 py-4">
-                          <StatusBadge tone={STATUS_TONES[(order.status || '').toLowerCase()] || 'neutral'}>
-                            {order.status || 'unknown'}
-                          </StatusBadge>
-                        </td>
-                        <td className="px-3 py-4 text-[var(--portal-fg-muted)]">
-                          {order.created_at ? new Date(order.created_at).toLocaleDateString() : 'Unknown'}
-                        </td>
-                        <td className="px-3 py-4">
-                          <div className="flex items-center gap-2">
-                            {(order.status === 'completed' || order.status === 'paid') && (
-                              <button
-                                onClick={() => setPendingAction({ type: 'refund', orderId: order.order_id })}
-                                className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-100"
-                              >
-                                <RotateCcw className="h-3.5 w-3.5" />
-                                <span>Refund</span>
-                              </button>
-                            )}
-                            {order.status === 'pending' && (
-                              <button
-                                onClick={() => setPendingAction({ type: 'cancel', orderId: order.order_id })}
-                                className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100"
-                              >
-                                <XCircle className="h-3.5 w-3.5" />
-                                <span>Cancel</span>
-                              </button>
-                            )}
-                            <span className="inline-flex items-center gap-1 rounded-lg border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-2.5 py-1.5 text-xs text-[var(--portal-fg-subtle)]">
-                              <Package className="h-3.5 w-3.5" />
-                              <span>{order.merchant_id || 'Merchant not specified'}</span>
-                            </span>
-                            <button
-                              onClick={() => void loadOrderDetail(order)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-[var(--portal-border-strong)] bg-[var(--portal-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--portal-fg-muted)] hover:bg-[var(--portal-surface-muted)]"
-                            >
-                              <Truck className="h-3.5 w-3.5" />
-                              <span>Details</span>
-                            </button>
-                          </div>
-                        </td>
+              <>
+                {hasPaidOrders ? (
+                  <p className="mb-4 text-sm text-[var(--portal-fg-muted)]">
+                    For paid and completed orders, the store that sold the order handles returns and refunds.
+                  </p>
+                ) : null}
+                <div className="overflow-x-auto">
+                  <table className="min-w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-[var(--portal-border)] text-left text-xs uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">
+                        <th className="px-3 py-3 font-semibold">Order</th>
+                        <th className="px-3 py-3 font-semibold">Customer</th>
+                        <th className="px-3 py-3 font-semibold">Amount</th>
+                        <th className="px-3 py-3 font-semibold">Status</th>
+                        <th className="px-3 py-3 font-semibold">Created</th>
+                        <th className="px-3 py-3 font-semibold">Actions</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {filteredOrders.map((order) => (
+                        <tr key={order.id} className="border-b border-[var(--portal-border)] last:border-b-0">
+                          <td className="px-3 py-4 font-mono text-[var(--portal-fg)]">{order.order_number || order.id}</td>
+                          <td className="px-3 py-4 text-[var(--portal-fg-muted)]">{order.customer_email || 'Guest'}</td>
+                          <td className="px-3 py-4 tabular-nums text-[var(--portal-fg)]">${(order.total_amount || 0).toFixed(2)}</td>
+                          <td className="px-3 py-4">
+                            <StatusBadge tone={STATUS_TONES[(order.status || '').toLowerCase()] || 'neutral'}>
+                              {order.status || 'unknown'}
+                            </StatusBadge>
+                          </td>
+                          <td className="px-3 py-4 text-[var(--portal-fg-muted)]">
+                            {order.created_at ? new Date(order.created_at).toLocaleDateString() : 'Unknown'}
+                          </td>
+                          <td className="px-3 py-4">
+                            <div className="flex items-center gap-2">
+                              {order.status === 'pending' && (
+                                <button
+                                  onClick={() => setPendingAction({ type: 'cancel', orderId: order.order_id })}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100"
+                                >
+                                  <XCircle className="h-3.5 w-3.5" />
+                                  <span>Cancel</span>
+                                </button>
+                              )}
+                              <span className="inline-flex items-center gap-1 rounded-lg border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-2.5 py-1.5 text-xs text-[var(--portal-fg-subtle)]">
+                                <Package className="h-3.5 w-3.5" />
+                                <span>{order.merchant_id || 'Merchant not specified'}</span>
+                              </span>
+                              <button
+                                onClick={() => void loadOrderDetail(order)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-[var(--portal-border-strong)] bg-[var(--portal-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--portal-fg-muted)] hover:bg-[var(--portal-surface-muted)]"
+                              >
+                                <Truck className="h-3.5 w-3.5" />
+                                <span>Details</span>
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
         </SurfaceCard>
@@ -420,15 +410,9 @@ export default function OrdersPage() {
 
       <ConfirmDialog
         open={Boolean(pendingAction)}
-        title={pendingAction?.type === 'refund' ? 'Issue full refund' : 'Cancel order'}
-        description={
-          pendingAction?.type === 'refund'
-            ? `Issue a full refund for ${pendingAction.orderId}?`
-            : pendingAction
-              ? `Cancel ${pendingAction.orderId}?`
-              : ''
-        }
-        confirmLabel={pendingAction?.type === 'refund' ? 'Issue refund' : 'Cancel order'}
+        title="Cancel order"
+        description={pendingAction ? `Cancel ${pendingAction.orderId}?` : ''}
+        confirmLabel="Cancel order"
         loading={actionLoading}
         onConfirm={() => void handleOrderAction()}
         onCancel={() => {
