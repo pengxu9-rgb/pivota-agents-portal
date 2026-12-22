@@ -66,6 +66,12 @@ test('the phone rule covers every country and never tells an agent to guess', ()
   assert.doesNotMatch(text, /limited to US|US shipping addresses and USD/);
 });
 
+test('it promises no daily limit and no tax-free price', () => {
+  assert.doesNotMatch(text, /limits at first|starter limit/i);
+  assert.doesNotMatch(text, /price excludes tax/i);
+  assert.match(text, /does not include shipping, and in some countries not tax/);
+});
+
 test('every link goes to our own hosts or to a placeholder', () => {
   const hosts = [...text.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1].toLowerCase());
   assert.ok(hosts.length > 5);

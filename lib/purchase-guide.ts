@@ -29,7 +29,7 @@ export const TOKEN_EXAMPLE = `{"iss":"https://auth.partner.example","aud":"AUDIE
 export const PURCHASE_STEPS: GuideStep[] = [
   {
     title: 'Check the item: `prepare_purchase`',
-    text: 'Send `merchant_domain`, `product_url`, `variant_id`, `quantity` and `market_country`. The answer’s `selection` has the product name, variant, `currency` and `unit_price_minor`, read live from the store. The price excludes tax and shipping. Nothing is ordered or reserved. In production you can leave out `variant_id` if `tools/list` does not require it: `status` is then `selection_required` and `variants` lists the choices. Ask the buyer to choose, then call again with that `variant_id`.',
+    text: 'Send `merchant_domain`, `product_url`, `variant_id`, `quantity` and `market_country`. The answer’s `selection` has the product name, variant, `currency` and `unit_price_minor`, read live from the store. The price does not include shipping, and in some countries not tax. The buyer sees the full total before approving. Nothing is ordered or reserved. In production you can leave out `variant_id` if `tools/list` does not require it: `status` is then `selection_required` and `variants` lists the choices. Ask the buyer to choose, then call again with that `variant_id`.',
   },
   {
     title: 'Confirm with the buyer',
@@ -110,7 +110,7 @@ export const PURCHASE_ERRORS: ErrorRow[] = [
   { situation: 'We cannot buy this item', answer: '`OPERATION_NOT_ALLOWED` with one of the causes below', action: 'Do not start a purchase for it. Offer another item or store.' },
   { situation: 'The price moved', answer: '`PRICE_CHANGED`', action: 'Check the price again, show the buyer the new one, and start again with a new key.' },
   { situation: 'Too many checks of one store', answer: '`STORE_CHECK_RATE_LIMITED`', action: 'Wait `detail.retry_after_seconds`, then repeat the same call.' },
-  { situation: 'Your agent’s daily starter limit is used up', answer: '`OPERATION_NOT_ALLOWED`, `agent_daily_limit_reached`', action: 'Do not retry today. The limit resets at 00:00 UTC.' },
+  { situation: 'If your agent has a daily limit and it is used up', answer: '`OPERATION_NOT_ALLOWED`, `agent_daily_limit_reached`', action: 'Do not retry today. The limit resets at 00:00 UTC.' },
   { situation: 'Same key, different details', answer: '`OPERATION_NOT_ALLOWED`, `purchase_idempotency_conflict`', action: 'Read the existing purchase with `get_order`. Use a new key only for a different purchase.' },
   { situation: 'The buyer already has an open purchase of this item', answer: '`OPERATION_NOT_ALLOWED`, `purchase_in_progress`', action: 'Read `detail.purchase_id` with `get_order`. A new key could charge the buyer twice.' },
   { situation: 'Timeout, HTTP 5xx, or outcome unknown', answer: '`CHECKOUT_OUTCOME_UNKNOWN`', action: 'Repeat the exact same call with the same key. Do not change the key, the item or the payment method: the purchase may exist.' },
@@ -136,7 +136,7 @@ export const GO_LIVE_STEPS: string[] = [
   'Register your production buyer issuer under Settings → Buyer identity.',
   'Create an `ak_live_` key on the API keys page.',
   'On the Go live page, the account owner reads and accepts the partner terms.',
-  'Purchases open on their own once every check passes, with daily starter limits at first. The checks run again within 30 minutes. There is no review, and the page shows what is still missing.',
+  'Purchases open on their own once every check passes. The checks run again within 30 minutes. There is no review, and the page shows what is still missing.',
 ];
 
 const call = (name: string, args: string) => `curl -sS ${NATIVE_MCP_RESOURCE} \\

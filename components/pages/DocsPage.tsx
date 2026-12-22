@@ -610,7 +610,7 @@ export default function DocsPage() {
 
               <SurfaceCard className="p-5">
                 <SectionHeader title="Go live" description={GO_LIVE_ENABLED
-                  ? 'Register and finish the checks on the Go live page: live purchases open on their own, with starter daily limits at first. US, Canada, Hong Kong and Japan.'
+                  ? 'Register and finish the checks on the Go live page: live purchases then open on their own. US, Canada, Hong Kong and Japan.'
                   : 'The pilot is by invitation for approved agents and stores.'} />
                 <div className="mt-5 space-y-3">
                   {[

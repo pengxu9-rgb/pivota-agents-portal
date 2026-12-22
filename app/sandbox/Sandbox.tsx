@@ -245,7 +245,7 @@ function Workspace({ id, api }: { id: string; api: SandboxApi }) {
                 <li>{ready?.test_purchase_completed ? <Check aria-label="Complete" /> : <span />} Simulated purchase complete</li>
               </ul>
               {GO_LIVE_ENABLED ? <>
-                <p>Live access opens automatically once every check passes, with starter daily limits at first. You’ll need a separate production key and issuer.</p>
+                <p>Live access opens automatically once every check passes. You’ll need a separate production key and issuer.</p>
                 <Link className={s.button} href="/go-live">See your go-live status <ArrowRight /></Link>
               </> : <>
                 <p>Request a partner review by email. You’ll need a separate production key and issuer for live purchases.</p>
