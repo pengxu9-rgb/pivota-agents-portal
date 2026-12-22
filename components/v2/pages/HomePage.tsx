@@ -7,7 +7,7 @@ import { agentApi } from '@/lib/api-client';
 import { FIRST_CALL } from '@/lib/agent-doors';
 import { SANDBOX_SEARCH_CURL } from '@/lib/sandbox-search';
 import { merchGuide, purchaseGuide, referralDemo } from '@/lib/developer-journey';
-import { SANDBOX_ENABLED } from '@/lib/features';
+import { GO_LIVE_ENABLED, SANDBOX_ENABLED } from '@/lib/features';
 import { Badge, CopyButton, EmptyState, PageHeader } from '../ui';
 import { useSignedIn } from '../useSignedIn';
 
@@ -93,7 +93,7 @@ export default function HomePage() {
               <Step index={2} title="Compare offers with MerchPaz" detail="Search for a product and compare prices across stores for the same variant." aside={<a href={merchGuide}>Compare</a>} />
               <Step index={3} title="Try a referral" detail="See how cost-per-sale credit works in a local demo. No commission is earned." aside={<a href={referralDemo}>Try demo</a>} />
               <Step index={4} title="Simulate checkout with AgenPaz" detail="Find a test item, set up a buyer and confirm their approved order." aside={<a href={purchaseGuide}>Tutorial</a>} />
-              <Step index={5} title="Request live checkout" detail="The invitation-only pilot supports US shipping and USD payments." aside={<Link href="/sandbox#go-live">Review</Link>} />
+              <Step index={5} title="Go live" detail={GO_LIVE_ENABLED ? 'Finish the checks on the Go live page. Live purchases then open on their own.' : 'Live checkout is by invitation, for approved agents and stores.'} aside={<Link href={GO_LIVE_ENABLED ? '/go-live' : '/sandbox#go-live'}>Review</Link>} />
             </div>
           ) : <>
             <div className="pv2-steps">

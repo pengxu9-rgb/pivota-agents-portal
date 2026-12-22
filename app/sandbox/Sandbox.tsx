@@ -239,7 +239,7 @@ function Workspace({ id, api }: { id: string; api: SandboxApi }) {
             </div>
             <div className={s.asideBlock} id="go-live">
               <h2><KeyRound /> Live checkout</h2>
-              <p>{GO_LIVE_ENABLED ? 'Live purchases open on their own once your checks pass.' : 'Invitation only for approved agents and stores.'} The pilot supports US shipping and USD payments.</p>
+              <p>{GO_LIVE_ENABLED ? 'Live purchases open on their own once your checks pass, in the US, Canada, Hong Kong and Japan.' : 'Invitation only for approved agents and stores.'}</p>
               <ul className={s.checklist}>
                 <li>{ready?.issuer_registered ? <Check aria-label="Complete" /> : <span />} Test issuer registered</li>
                 <li>{ready?.test_purchase_completed ? <Check aria-label="Complete" /> : <span />} Simulated purchase complete</li>

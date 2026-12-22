@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { BookOpen, Braces, Cable, ExternalLink, FileCode2, FlaskConical, Globe2, KeyRound, Package, RefreshCw, Webhook } from 'lucide-react';
+import { BookOpen, Braces, Cable, ExternalLink, FileCode2, FlaskConical, Globe2, KeyRound, Package, RefreshCw, ShoppingBag, Webhook } from 'lucide-react';
 import CodePanel from '@/components/portal/CodePanel';
 import ConsoleTabs from '@/components/portal/ConsoleTabs';
 import EmptyState from '@/components/portal/EmptyState';
 import InlineNotice from '@/components/portal/InlineNotice';
 import MetricCard from '@/components/portal/MetricCard';
 import PageHeader from '@/components/portal/PageHeader';
+import PurchaseGuide from '@/components/portal/PurchaseGuide';
 import SearchAnswerGuide from '@/components/portal/SearchAnswerGuide';
 import SectionHeader from '@/components/portal/SectionHeader';
 import StatusBadge from '@/components/portal/StatusBadge';
@@ -105,7 +106,7 @@ function InlineCode({ children }: { children: React.ReactNode }) {
   return <code className="rounded bg-white px-1.5 py-1 font-mono text-xs text-[var(--portal-fg)]">{children}</code>;
 }
 
-const VALID_TABS = new Set(['quickstart', 'sandbox', 'sdk', 'api', 'mcp', 'reference', 'standards']);
+const VALID_TABS = new Set(['quickstart', 'buy', 'sandbox', 'sdk', 'api', 'mcp', 'reference', 'standards']);
 
 const normalizeDocsTab = (tab: string | null) => {
   if (!tab) {
@@ -311,11 +312,12 @@ export default function DocsPage() {
           </div>
         </>}
         <InlineNotice title="Building with a coding agent?">
-          Give it <a href="/llms.txt" className="font-medium underline">https://developer.pivota.cc/llms.txt</a>. It covers connecting, searching and buyer identity in plain text, and needs no sign-in.
+          Give it <a href="/llms.txt" className="font-medium underline">https://developer.pivota.cc/llms.txt</a>. It covers connecting, searching, buying and going live in plain text, and needs no sign-in.
         </InlineNotice>
         <ConsoleTabs
           items={[
             { id: 'quickstart', label: 'Quickstart', icon: <BookOpen className="h-4 w-4" /> },
+            { id: 'buy', label: 'Buy with AgenPaz', icon: <ShoppingBag className="h-4 w-4" /> },
             { id: 'sandbox', label: 'Sandbox', icon: <FlaskConical className="h-4 w-4" /> },
             { id: 'sdk', label: 'SDK & starter', icon: <Package className="h-4 w-4" /> },
             { id: 'api', label: 'REST API', icon: <Braces className="h-4 w-4" /> },
@@ -342,7 +344,7 @@ export default function DocsPage() {
                   <p>Choose Find test item in the sandbox. Register a test issuer, have the buyer approve and check get_order for completed.</p>
                 </li>
                 <li><Link href="/sandbox#go-live" className="font-medium text-[var(--portal-accent)]">4. Request live access</Link>
-                  <p>Production checkout requires a separate review. The pilot supports approved stores, US shipping and USD payments.</p>
+                  <p>{GO_LIVE_ENABLED ? 'Finish the checks on the Go live page. Purchases then open on their own, with no review.' : 'Production checkout is by invitation, for approved agents and stores.'}</p>
                 </li>
               </ol>
             </SurfaceCard>
@@ -393,6 +395,8 @@ export default function DocsPage() {
             </SurfaceCard>
           </div>
         ) : null}
+
+        {selectedTab === 'buy' ? <PurchaseGuide /> : null}
 
         {selectedTab === 'sandbox' ? (
           <div className="space-y-6">
@@ -550,7 +554,7 @@ export default function DocsPage() {
                       <span className="font-semibold text-[var(--portal-fg)]">Card setup</span> (<InlineCode>card_binding</InlineCode>): an <InlineCode>action_url</InlineCode> on <InlineCode>sandbox.agenpaz.com</InlineCode>. The buyer accepts the terms, then on our payment partner&apos;s hosted page sets up a passkey and adds a test card. A new buyer or a new device may be asked for a one-time code first. The link is per buyer and works once (reopening it shows &quot;session already used&quot;), and it expires after about 15 minutes.
                     </p>
                     <p className="mt-2">
-                      <span className="font-semibold text-[var(--portal-fg)]">Approval</span>: an <InlineCode>open_url</InlineCode> on our payment partner&apos;s hosted page. The buyer approves the quoted total within about 5 minutes.
+                      <span className="font-semibold text-[var(--portal-fg)]">Approval</span>: an <InlineCode>action_url</InlineCode> on <InlineCode>sandbox.agenpaz.com</InlineCode> that opens the approval page. The buyer approves the quoted total before <InlineCode>next_action.expires_at</InlineCode>.
                     </p>
                     <p className="mt-2">
                       After each page, go back to Step 4 and poll until the state moves on. In a mobile app, open these pages in an in-app browser tab or the system browser, not an embedded WebView, so the passkey works.
@@ -581,7 +585,7 @@ export default function DocsPage() {
                     {[
                       <>Only a completed order confirms success. A sandbox purchase has no store order ID.</>,
                       <>
-                        <InlineCode>get_order</InlineCode> reports <InlineCode>our_price</InlineCode>, <InlineCode>quoted_total</InlineCode>, <InlineCode>shipping</InlineCode>, <InlineCode>tax</InlineCode> and <InlineCode>final_total</InlineCode>. Shipping can exceed the item price.
+                        <InlineCode>get_order</InlineCode> reports <InlineCode>our_price_minor</InlineCode>, <InlineCode>quoted_total_minor</InlineCode>, <InlineCode>shipping_minor</InlineCode>, <InlineCode>tax_minor</InlineCode> and <InlineCode>final_total_minor</InlineCode> in <InlineCode>totals</InlineCode>. Shipping can exceed the item price.
                       </>,
                       <>A cold search can take over 30 seconds. Allow at least 45 seconds for search. Retry a timeout once.</>,
                     ].map((item, index) => (
@@ -606,8 +610,8 @@ export default function DocsPage() {
 
               <SurfaceCard className="p-5">
                 <SectionHeader title="Go live" description={GO_LIVE_ENABLED
-                  ? 'Register and finish the checks on the Go live page: live purchases open on their own, with starter daily limits at first. US shipping and USD payments.'
-                  : 'The pilot is by invitation for approved agents and stores, US shipping and USD payments.'} />
+                  ? 'Register and finish the checks on the Go live page: live purchases open on their own, with starter daily limits at first. US, Canada, Hong Kong and Japan.'
+                  : 'The pilot is by invitation for approved agents and stores.'} />
                 <div className="mt-5 space-y-3">
                   {[
                     {

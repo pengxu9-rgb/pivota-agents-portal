@@ -1,15 +1,9 @@
-import { Fragment } from 'react';
+import Rich from '@/components/portal/RichText';
 import SectionHeader from '@/components/portal/SectionHeader';
 import SurfaceCard from '@/components/portal/SurfaceCard';
 import { EMPTY_REASONS, PRODUCT_FIELDS, SEARCH_ANSWER_FIELDS, SEARCH_ANSWER_NOTES, SEARCH_ANSWER_WHERE } from '@/lib/search-answer';
 
-const CODE = '[overflow-wrap:anywhere] rounded bg-white px-1.5 py-1 font-mono text-xs text-[var(--portal-fg)]';
 const BOX = 'min-w-0 rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]';
-
-/** Text with `code` spans. */
-function Rich({ text }: { text: string }) {
-  return <>{text.split('`').map((part, i) => (i % 2 ? <code key={i} className={CODE}>{part}</code> : <Fragment key={i}>{part}</Fragment>))}</>;
-}
 
 export default function SearchAnswerGuide() {
   return (

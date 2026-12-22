@@ -69,6 +69,8 @@ export const NATIVE_MCP_TOOLS = [
   'complete_checkout_session',
   'create_payment_link',
   'cancel_checkout_session',
+  'prepare_purchase',
+  'start_purchase',
   'get_order',
 ];
 
