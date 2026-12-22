@@ -239,13 +239,13 @@ function Workspace({ id, api }: { id: string; api: SandboxApi }) {
             </div>
             <div className={s.asideBlock} id="go-live">
               <h2><KeyRound /> Live checkout</h2>
-              <p>{GO_LIVE_ENABLED ? 'Live purchases open on their own once your checks pass.' : 'Invitation only for approved agents and stores.'} The pilot supports US shipping and USD payments.</p>
+              <p>{GO_LIVE_ENABLED ? 'Live purchases open on their own once your checks pass, in the US, Canada, Hong Kong and Japan.' : 'Invitation only for approved agents and stores.'}</p>
               <ul className={s.checklist}>
                 <li>{ready?.issuer_registered ? <Check aria-label="Complete" /> : <span />} Test issuer registered</li>
                 <li>{ready?.test_purchase_completed ? <Check aria-label="Complete" /> : <span />} Simulated purchase complete</li>
               </ul>
               {GO_LIVE_ENABLED ? <>
-                <p>Live access opens automatically once every check passes, with starter daily limits at first. You’ll need a separate production key and issuer.</p>
+                <p>Live access opens automatically once every check passes. You’ll need a separate production key and issuer.</p>
                 <Link className={s.button} href="/go-live">See your go-live status <ArrowRight /></Link>
               </> : <>
                 <p>Request a partner review by email. You’ll need a separate production key and issuer for live purchases.</p>

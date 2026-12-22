@@ -11,6 +11,7 @@ const hooks = registerHooks({
 const { buildLlmsText } = await import('../lib/llms-text.ts');
 const { agentDoors, FIRST_CALL } = await import('../lib/agent-doors.ts');
 const { EMPTY_REASONS, SEARCH_ANSWER_FIELDS, SEARCH_ANSWER_NOTES } = await import('../lib/search-answer.ts');
+const g = await import('../lib/purchase-guide.ts');
 hooks.deregister();
 const text = buildLlmsText();
 
@@ -41,4 +42,38 @@ test('the text is well formed: code marks and fences are closed, nothing is unde
 test('it is safe to publish: no real key or card number', () => {
   assert.doesNotMatch(text, /ak_(live|test)_[0-9a-f]{8,}/);
   assert.doesNotMatch(text, /\b(?:\d[ -]?){15,16}\b/);
+});
+
+test('an agent can build the whole purchase from the text alone', () => {
+  for (const step of g.PURCHASE_STEPS) assert.ok(text.includes(step.text), step.title);
+  for (const row of [...g.FIELD_FORMATS, ...g.ORDER_STATES]) assert.ok(text.includes(row.meaning), row.name);
+  for (const row of g.PURCHASE_ERRORS) assert.ok(text.includes(row.answer) && text.includes(row.action), row.situation);
+  for (const line of [...g.TOKEN_RULES, ...g.PRODUCT_URL_RULES, ...g.SANDBOX_PURCHASE, ...g.ORDER_NOTES]) assert.ok(text.includes(line), line);
+  // The example an agent copies must itself follow the rules.
+  const args = JSON.parse(g.PURCHASE_EXAMPLES.start.split('"arguments":')[1].replace(/}}'$/, ''));
+  assert.match(args.shipping_address.phone, /^\+[1-9]\d{6,14}$/);
+  assert.match(args.variant_id, /^[1-9]\d{0,19}$/);
+  for (const field of ['idempotency_key', 'consent_version', 'customer_email', 'expected_unit_price_minor', 'expected_currency']) assert.ok(args[field], field);
+  assert.ok(!('market_country' in args) && !('payment_preference' in args));
+  for (const example of [g.PURCHASE_EXAMPLES.prepare, g.PURCHASE_EXAMPLES.start, g.PURCHASE_EXAMPLES.getOrder]) JSON.parse(example.split("--data '")[1].slice(0, -1));
+  JSON.parse(g.PURCHASE_EXAMPLES.orderAnswer);
+  JSON.parse(g.TOKEN_EXAMPLE);
+});
+
+test('the phone rule covers every country and never tells an agent to guess', () => {
+  assert.match(text, /International format, for every country/);
+  assert.match(text, /ask for it\. Do not guess it/);
+  assert.doesNotMatch(text, /limited to US|US shipping addresses and USD/);
+});
+
+test('it promises no daily limit and no tax-free price', () => {
+  assert.doesNotMatch(text, /limits at first|starter limit/i);
+  assert.doesNotMatch(text, /price excludes tax/i);
+  assert.match(text, /does not include shipping, and in some countries not tax/);
+});
+
+test('every link goes to our own hosts or to a placeholder', () => {
+  const hosts = [...text.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1].toLowerCase());
+  assert.ok(hosts.length > 5);
+  for (const host of hosts) assert.match(host, /(^|\.)(pivota\.cc|agenpaz\.com|example|example\.com)$/, host);
 });

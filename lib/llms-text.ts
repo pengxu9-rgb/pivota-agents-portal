@@ -1,6 +1,10 @@
 import { DOOR_EXAMPLES, FIRST_CALL, NATIVE_MCP_RESOURCE, OAUTH_METADATA_URL, UCP_RESOURCE, agentDoors } from '@/lib/agent-doors';
 import { purchaseGuide, starter } from '@/lib/developer-journey';
 import { GO_LIVE_ENABLED } from '@/lib/features';
+import {
+  CATALOG_PURCHASE, ERROR_SHAPE, FIELD_FORMATS, GO_LIVE_STEPS, ORDER_NOTES, ORDER_STATES, PRODUCT_URL_RULES, PURCHASE_ERRORS,
+  PURCHASE_EXAMPLES, PURCHASE_INTRO, PURCHASE_STEPS, REFUSAL_CAUSES, SANDBOX_PURCHASE, TOKEN_EXAMPLE, TOKEN_RULES,
+} from '@/lib/purchase-guide';
 import { SANDBOX_ITEM_CURL, SANDBOX_SEARCH_CURL } from '@/lib/sandbox-search';
 import { EMPTY_REASONS, PRODUCT_FIELDS, SEARCH_ANSWER_FIELDS, SEARCH_ANSWER_NOTES, SEARCH_ANSWER_WHERE } from '@/lib/search-answer';
 
@@ -10,6 +14,9 @@ import { EMPTY_REASONS, PRODUCT_FIELDS, SEARCH_ANSWER_FIELDS, SEARCH_ANSWER_NOTE
  * no keys, no account data, no test card numbers, and never the name of a payment partner.
  */
 export const PORTAL_ORIGIN = 'https://developer.pivota.cc';
+
+const list = (items: string[]) => items.map((item) => `- ${item}`);
+const terms = (rows: { name: string; meaning: string }[]) => rows.map((row) => `- \`${row.name}\`: ${row.meaning}`);
 
 const code = (text: string, language = 'bash') => ['```' + language, text, '```'].join('\n');
 
@@ -91,9 +98,57 @@ export function buildLlmsText(): string {
     '',
     'Send your own idempotency key on every call that changes something, and reuse it only for an identical retry.',
     '',
+    '## Buy with AgenPaz',
+    '',
+    PURCHASE_INTRO,
+    '',
+    ...PURCHASE_STEPS.map((step, i) => `${i + 1}. **${step.title}.** ${step.text}`),
+    '',
+    CATALOG_PURCHASE,
+    '',
+    code(PURCHASE_EXAMPLES.prepare),
+    '',
+    code(PURCHASE_EXAMPLES.start),
+    '',
+    code(PURCHASE_EXAMPLES.getOrder),
+    '',
+    'A `get_order` answer, parsed from `result.content[0].text`:',
+    '',
+    code(PURCHASE_EXAMPLES.orderAnswer, 'json'),
+    '',
+    '### Field formats',
+    '',
+    ...terms(FIELD_FORMATS),
+    '',
+    '### Markets and product URLs',
+    '',
+    ...list(PRODUCT_URL_RULES),
+    '',
+    '### Buyer token rules',
+    '',
+    ...list(TOKEN_RULES),
+    '',
+    code(TOKEN_EXAMPLE, 'json'),
+    '',
+    '### Order states',
+    '',
+    ...terms(ORDER_STATES),
+    '',
+    ...list(ORDER_NOTES),
+    '',
+    '### Errors and retries',
+    '',
+    ERROR_SHAPE,
+    '',
+    '| Situation | Answer | What to do |',
+    '| --- | --- | --- |',
+    ...PURCHASE_ERRORS.map((row) => `| ${row.situation} | ${row.answer} | ${row.action} |`),
+    '',
+    REFUSAL_CAUSES,
+    '',
     '## Test in the sandbox',
     '',
-    'The sandbox uses a copy of the catalog. No card is charged and no order reaches a store. Every tool result has `result._meta.sandbox` set to true; stop if it is not.',
+    'The sandbox runs the same calls against a copy of the catalog. Stop if `result._meta.sandbox` is not true.',
     '',
     code(SANDBOX_SEARCH_CURL),
     '',
@@ -101,14 +156,17 @@ export function buildLlmsText(): string {
     '',
     code(SANDBOX_ITEM_CURL),
     '',
+    ...list(SANDBOX_PURCHASE),
     `- Test purchase, step by step: ${purchaseGuide}`,
     `- Starter script (Node.js 20 or later): ${starter}`,
     '',
     '## Go live',
     '',
-    `Use an \`ak_live_\` key on ${NATIVE_MCP_RESOURCE} and register your production token issuer. Live checkout is limited to US shipping addresses and USD. ${GO_LIVE_ENABLED
-      ? `Finish the checks at ${PORTAL_ORIGIN}/go-live (sign-in needed). Live purchases then open on their own, with starter daily limits at first.`
-      : 'It is by invitation, for approved agents and stores.'}`,
+    `The production endpoint is ${NATIVE_MCP_RESOURCE}.`,
+    '',
+    ...(GO_LIVE_ENABLED
+      ? [`All steps are self-service in the portal (sign-in needed). Track them at ${PORTAL_ORIGIN}/go-live.`, '', ...GO_LIVE_STEPS.map((step, i) => `${i + 1}. ${step}`)]
+      : ['Live checkout is by invitation, for approved agents and stores.']),
     '',
     'Questions: contact@pivota.cc',
     '',
