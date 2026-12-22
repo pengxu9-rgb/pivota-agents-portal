@@ -76,6 +76,12 @@ test('buyer pages: an in-app browser tab first, the default browser allowed, an 
   assert.equal(docs.split('OPEN_LINK_SUMMARY').length - 1, 3, 'the import and both places that state the rule');
 });
 
+test('sandbox product URLs open by themselves, and the guide says how long to wait', () => {
+  assert.match(text, /Product URLs open by themselves once your sandbox key is active and your sandbox buyer issuer is registered/);
+  assert.match(text, /allow about 30 minutes/);
+  assert.doesNotMatch(text, /not open to every sandbox agent/);
+});
+
 test('it promises no daily limit and no tax-free price', () => {
   assert.doesNotMatch(text, /limits at first|starter limit/i);
   assert.doesNotMatch(text, /price excludes tax/i);

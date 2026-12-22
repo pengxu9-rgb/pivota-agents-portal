@@ -134,13 +134,14 @@ export const PURCHASE_ERRORS: ErrorRow[] = [
 ];
 
 export const REFUSAL_CAUSES =
-  'Causes when we cannot buy an item: `merchant_not_eligible`, `merchant_not_purchasable` and `seller_excluded` (we do not buy from this store), `row_not_found` (we could not confirm the page), `row_variant_unverified` and `row_variant_ambiguous` (we could not confirm the variant), `product_ambiguous`, and `amount_over_limit`. `not_available` (or `prepare_not_authorized`) means purchases are not on for your agent yet: see the Go live page.';
+  'Causes when we cannot buy an item: `merchant_not_eligible`, `merchant_not_purchasable` and `seller_excluded` (we do not buy from this store), `row_not_found` (we could not confirm the page), `row_variant_unverified` and `row_variant_ambiguous` (we could not confirm the variant), `product_ambiguous`, and `amount_over_limit`. `not_available` (or `prepare_not_authorized`) means purchases are not on for your agent yet: in production, see the Go live page; in the sandbox, wait up to 30 minutes after you register your issuer.';
 
 export const SANDBOX_PURCHASE: string[] = [
   'The flow and answers are the same, but simulated: no card is charged and no order reaches a store. Every tool result has `_meta.sandbox` set to true.',
   'Get a test item from `GET https://sandbox.mcp.pivota.cc/sandbox/checkout-examples`, sending only `X-Agent-API-Key`. Any other credential header or a cookie answers 403. Use only these items: most stores in sandbox search cannot be bought from there.',
   'Buy it by catalog id: send the example’s `merchant_id`, `product_id`, `variant_id`, `quantity`, `expected_unit_price_minor` and `expected_currency` to `start_purchase`. This works for every sandbox agent, and it counts for the Go live check.',
-  'Product URLs are not open to every sandbox agent yet. If `prepare_purchase` answers `not_available`, use the catalog ids; you do not need to contact us. The steps after `start_purchase` are the same.',
+  'Product URLs open by themselves once your sandbox key is active and your sandbox buyer issuer is registered. The check runs three times an hour, so allow about 30 minutes; you do not need to contact us. Then send the example’s `merchant_domain`, `product_url` and `variant_id`, when it has them, to `prepare_purchase`. The steps after `start_purchase` are the same.',
+  'Until then `prepare_purchase` answers `not_available`: use the catalog ids. If it still does after 30 minutes, check that your key is active and your issuer’s JWKS URL can be read.',
   'Always send `shipping_address`: the sandbox page does not collect one.',
   'The test card and one-time code are on the Sandbox page of the portal (sign-in needed).',
 ];
