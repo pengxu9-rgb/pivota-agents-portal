@@ -10,6 +10,7 @@ import EmptyState from '@/components/portal/EmptyState';
 import InlineNotice from '@/components/portal/InlineNotice';
 import MetricCard from '@/components/portal/MetricCard';
 import PageHeader from '@/components/portal/PageHeader';
+import SearchAnswerGuide from '@/components/portal/SearchAnswerGuide';
 import SectionHeader from '@/components/portal/SectionHeader';
 import StatusBadge from '@/components/portal/StatusBadge';
 import SurfaceCard from '@/components/portal/SurfaceCard';
@@ -309,6 +310,9 @@ export default function DocsPage() {
             ))}
           </div>
         </>}
+        <InlineNotice title="Building with a coding agent?">
+          Give it <a href="/llms.txt" className="font-medium underline">https://developer.pivota.cc/llms.txt</a>. It covers connecting, searching and buyer identity in plain text, and needs no sign-in.
+        </InlineNotice>
         <ConsoleTabs
           items={[
             { id: 'quickstart', label: 'Quickstart', icon: <BookOpen className="h-4 w-4" /> },
@@ -851,6 +855,8 @@ export default function DocsPage() {
                 </div>
               </SurfaceCard>
             </div>
+
+            <SearchAnswerGuide />
 
             <SurfaceCard className="p-5">
               <SectionHeader
