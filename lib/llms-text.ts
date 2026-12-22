@@ -41,6 +41,7 @@ export function buildLlmsText(): string {
     '- Production keys start with `ak_live_`, sandbox keys with `ak_test_`. Each works only in its own environment.',
     '- Only the buyer can approve a purchase. Open the pages we return without changing the link, and never approve for the buyer.',
     '- Read the order status before you report success to the buyer.',
+    '- The store that sold the order handles returns and refunds. Pivota cannot request them. Once an order is placed, `get_order` says who to contact in `after_sales`, and names the store when it is known.',
     '- Allow at least 45 seconds for a search.',
     '',
     '## First call',

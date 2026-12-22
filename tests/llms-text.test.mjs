@@ -27,6 +27,11 @@ test('an agent gets every endpoint, the first call and the whole search answer w
   assert.deepEqual(EMPTY_REASONS.map(row => row.name), ['no_match', 'filtered_out', 'upstream_degraded']);
 });
 
+test('returns and refunds point to the store, and no refund tool is offered', () => {
+  assert.doesNotMatch(text, /request_after_sales/);
+  assert.match(text, /store that sold the order handles returns and refunds/);
+});
+
 test('the text is well formed: code marks and fences are closed, nothing is undefined', () => {
   assert.equal(text.split('```').length % 2, 1);
   for (const line of text.replace(/```[\s\S]*?```/g, '').split('\n')) assert.equal(line.split('`').length % 2, 1, line);
