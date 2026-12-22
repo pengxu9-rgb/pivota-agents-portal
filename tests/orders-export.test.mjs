@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fetchAllOrders, filterOrders, ordersToCsv, toOrderRow } from '../lib/orders-export.ts';
+import { fetchAllOrders, filterOrders, formatAmount, ordersToCsv, toOrderRow } from '../lib/orders-export.ts';
 
 // The shape of GET /agents/{agent_id}/orders.
 const order = (n, payment_status = 'paid', extra = {}) => ({
-  order_id: `ORD_${n}`, merchant_id: 'merch_1', status: 'pending', payment_status, total: '21.98', created_at: '2026-12-01T10:00:00Z', ...extra,
+  order_id: `ORD_${n}`, merchant_id: 'merch_1', status: 'pending', payment_status, total: '21.98', currency: 'USD', created_at: '2026-12-01T10:00:00Z', ...extra,
 });
 
 test('Paid finds every status that means paid; other filters stay exact', () => {
@@ -39,9 +39,16 @@ test('export stops if the server ignores the offset, and a failed page fails the
 });
 
 test('the file quotes awkward values and never lets one run as a formula', () => {
-  const csv = ordersToCsv([toOrderRow(order(1)), toOrderRow(order(2, 'paid', { merchant_id: '=HYPERLINK("x","y")', created_at: null }))]);
+  const csv = ordersToCsv([toOrderRow(order(1)), toOrderRow(order(2, 'paid', { merchant_id: '=HYPERLINK("x","y")', currency: null, created_at: null }))]);
   assert.equal(csv,
-    'order_id,merchant_id,status,amount,created_at\r\n' +
-    'ORD_1,merch_1,paid,21.98,2026-12-01T10:00:00Z\r\n' +
-    'ORD_2,"\'=HYPERLINK(""x"",""y"")",paid,21.98,\r\n');
+    'order_id,merchant_id,status,amount,currency,created_at\r\n' +
+    'ORD_1,merch_1,paid,21.98,USD,2026-12-01T10:00:00Z\r\n' +
+    'ORD_2,"\'=HYPERLINK(""x"",""y"")",paid,21.98,,\r\n');
+});
+
+test('an amount carries its own currency, and none is assumed when the backend sends none', () => {
+  assert.equal(formatAmount(toOrderRow(order(1, 'paid', { currency: 'sgd' }))), '21.98 SGD');
+  assert.equal(formatAmount(toOrderRow(order(1, 'paid', { currency: null }))), '21.98');
+  const { currency, ...older } = order(1); // a backend that does not send the field yet
+  assert.equal(formatAmount(toOrderRow(older)), '21.98');
 });

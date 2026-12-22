@@ -5,6 +5,7 @@ export type OrderRow = {
   order_number: string;
   customer_email?: string;
   total_amount: number;
+  currency?: string;
   status?: string;
   created_at?: string;
   merchant_id?: string;
@@ -22,11 +23,16 @@ export function toOrderRow(order: any): OrderRow {
     order_number: order.order_id,
     customer_email: order.customer_email,
     total_amount: Number(order.total ?? order.amount ?? 0) || 0,
+    currency: order.currency ? String(order.currency).toUpperCase() : undefined,
     status: order.payment_status || order.status,
     created_at: order.created_at,
     merchant_id: order.merchant_id,
   };
 }
+
+/** The amount with its currency code. An order without one shows the bare number: never assume dollars. */
+export const formatAmount = (order: OrderRow) =>
+  [order.total_amount.toFixed(2), order.currency].filter(Boolean).join(' ');
 
 export function filterOrders(orders: OrderRow[], searchTerm: string, statusFilter: string): OrderRow[] {
   const term = searchTerm.toLowerCase();
@@ -60,10 +66,9 @@ function csvCell(value: unknown): string {
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
-// No currency column: the order list does not say which currency an amount is in.
 export function ordersToCsv(orders: OrderRow[]): string {
   return [
-    ['order_id', 'merchant_id', 'status', 'amount', 'created_at'],
-    ...orders.map((order) => [order.order_id, order.merchant_id, order.status, order.total_amount.toFixed(2), order.created_at]),
+    ['order_id', 'merchant_id', 'status', 'amount', 'currency', 'created_at'],
+    ...orders.map((order) => [order.order_id, order.merchant_id, order.status, order.total_amount.toFixed(2), order.currency, order.created_at]),
   ].map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }

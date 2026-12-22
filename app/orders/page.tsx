@@ -11,7 +11,7 @@ import SectionHeader from '@/components/portal/SectionHeader';
 import StatusBadge from '@/components/portal/StatusBadge';
 import SurfaceCard from '@/components/portal/SurfaceCard';
 import { agentApi } from '@/lib/api-client';
-import { fetchAllOrders, filterOrders, isPaidStatus, ORDERS_PAGE_SIZE, ordersToCsv, toOrderRow, type OrderRow } from '@/lib/orders-export';
+import { fetchAllOrders, filterOrders, formatAmount, isPaidStatus, ORDERS_PAGE_SIZE, ordersToCsv, toOrderRow, type OrderRow } from '@/lib/orders-export';
 import { logError } from '@/lib/safe-log';
 
 const STATUS_TONES: Record<string, 'success' | 'warning' | 'critical' | 'info' | 'neutral'> = {
@@ -312,7 +312,7 @@ export default function OrdersPage() {
                         <tr key={order.id} className="border-b border-[var(--portal-border)] last:border-b-0">
                           <td className="px-3 py-4 font-mono text-[var(--portal-fg)]">{order.order_number || order.id}</td>
                           <td className="px-3 py-4 text-[var(--portal-fg-muted)]">{order.customer_email || 'Guest'}</td>
-                          <td className="px-3 py-4 tabular-nums text-[var(--portal-fg)]">${(order.total_amount || 0).toFixed(2)}</td>
+                          <td className="px-3 py-4 tabular-nums text-[var(--portal-fg)]">{formatAmount(order)}</td>
                           <td className="px-3 py-4">
                             <StatusBadge tone={STATUS_TONES[(order.status || '').toLowerCase()] || 'neutral'}>
                               {order.status || 'unknown'}
