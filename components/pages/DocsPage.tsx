@@ -10,6 +10,7 @@ import EmptyState from '@/components/portal/EmptyState';
 import InlineNotice from '@/components/portal/InlineNotice';
 import MetricCard from '@/components/portal/MetricCard';
 import PageHeader from '@/components/portal/PageHeader';
+import SearchAnswerGuide from '@/components/portal/SearchAnswerGuide';
 import SectionHeader from '@/components/portal/SectionHeader';
 import StatusBadge from '@/components/portal/StatusBadge';
 import SurfaceCard from '@/components/portal/SurfaceCard';
@@ -309,6 +310,9 @@ export default function DocsPage() {
             ))}
           </div>
         </>}
+        <InlineNotice title="Building with a coding agent?">
+          Give it <a href="/llms.txt" className="font-medium underline">https://developer.pivota.cc/llms.txt</a>. It covers connecting, searching and buyer identity in plain text, and needs no sign-in.
+        </InlineNotice>
         <ConsoleTabs
           items={[
             { id: 'quickstart', label: 'Quickstart', icon: <BookOpen className="h-4 w-4" /> },
@@ -852,10 +856,12 @@ export default function DocsPage() {
               </SurfaceCard>
             </div>
 
+            <SearchAnswerGuide />
+
             <SurfaceCard className="p-5">
               <SectionHeader
                 title="Buyer identity for checkout"
-                description="Catalog and insights reads run on your key alone. Everything under checkout and orders — create/update/get/complete_checkout on UCP, and get_order, request_after_sales, cancel_checkout_session, create_payment_link on the native door — is refused with USER_AUTH_REQUIRED until the call carries a verified end user and a verified checkout session. There are two ways to provide them. If your agent already signs in its own users, send your own user token (next section). Otherwise use Pivota OAuth: your agent registers once, then each user signs in with Pivota and you hold a per-user token."
+                description="Catalog and insights reads run on your key alone. Everything under checkout and orders — create/update/get/complete_checkout on UCP, and get_order, cancel_checkout_session, create_payment_link on the native door — is refused with USER_AUTH_REQUIRED until the call carries a verified end user and a verified checkout session. There are two ways to provide them. If your agent already signs in its own users, send your own user token (next section). Otherwise use Pivota OAuth: your agent registers once, then each user signs in with Pivota and you hold a per-user token."
               />
               <div className="mt-5 grid gap-4 xl:grid-cols-3">
                 <div className="space-y-3">
@@ -940,6 +946,7 @@ export default function DocsPage() {
                     'Long searches stream a heartbeat. Keep client read timeouts at 30 seconds or more.',
                     "Buyer pages your tools return (checkout links, payment links, approval pages) can ask for a card, a 3-D Secure check or a passkey. In a mobile app, open them in an in-app browser tab (SFSafariViewController on iOS, Chrome Custom Tabs on Android) or the system browser, not an embedded WebView: an embedded WebView often can't run passkeys and may leave the buyer no way back.",
                     'Your REST control-plane key defaults to 100 requests per minute and 10,000 per day. Ask for a partner tier before launch traffic.',
+                    'The store that sold the order handles returns and refunds. Pivota cannot request them. Once an order is placed, get_order says who to contact in after_sales, and names the store when it is known.',
                     'Treat API keys as server-only credentials. Keep webhook management, key rotation and order operations in this portal or your backend.',
                   ].map((item) => (
                     <div key={item} className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">

@@ -16,6 +16,7 @@ export default function RootLayout({
     <html lang="en">
       <head>
         <link rel="stylesheet" href="/pivota-brand/pivota-brand.css" />
+        <link rel="alternate" type="text/plain" title="Integration docs for agents" href="/llms.txt" />
         <link rel="icon" type="image/svg+xml" href="/pivota-brand/svg/favicon.svg" />
         <link rel="icon" type="image/png" sizes="32x32" href="/pivota-brand/icons/favicon-32.png" />
         <link rel="icon" type="image/png" sizes="16x16" href="/pivota-brand/icons/favicon-16.png" />

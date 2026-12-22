@@ -70,7 +70,6 @@ export const NATIVE_MCP_TOOLS = [
   'create_payment_link',
   'cancel_checkout_session',
   'get_order',
-  'request_after_sales',
 ];
 
 export const PUBLIC_READ_TOOLS = ['search_catalog', 'get_product', 'get_intel', 'get_alternatives'];
@@ -96,7 +95,7 @@ export const agentDoors: AgentDoor[] = [
     transport: 'MCP over HTTPS (JSON-RPC), Pivota-native tool names',
     auth: 'X-Agent-API-Key: ak_live_… — plus a verified end user for checkout: your own X-Agent-User-JWT, or a Pivota OAuth bearer token',
     bestFor:
-      'Agents that want the full surface: search and product reads, recommendations for a need described in words, the decision layer (alternatives, cross-merchant offers, reviewed intel), payment links, orders and after-sales. Everything under checkout and orders needs a verified end user; catalog and insights reads run on the key alone.',
+      'Agents that want the full surface: search and product reads, recommendations for a need described in words, the decision layer (alternatives, cross-merchant offers, reviewed intel), payment links and orders. Everything under checkout and orders needs a verified end user; catalog and insights reads run on the key alone.',
     tools: NATIVE_MCP_TOOLS,
     discovery: [{ label: 'Protected-resource metadata', href: `${API_CONFIG.COMMERCE_MCP_BASE_URL}/.well-known/oauth-protected-resource/mcp` }],
   },
@@ -115,7 +114,7 @@ export const agentDoors: AgentDoor[] = [
     endpoint: API_CONFIG.AGENT_API_V1_BASE_URL,
     transport: 'HTTPS / JSON',
     auth: 'X-API-Key: ak_live_…',
-    bestFor: 'Merchants you are authorized for, orders, after-sales, webhooks, usage and analytics — the operational surface behind the agent doors. It also has its own per-merchant purchase lane (cart/validate → quotes/preview → checkout/intents, see SDK). That lane is separate: do not finish a checkout here for a product you quoted on an MCP door, or the reverse.',
+    bestFor: 'Merchants you are authorized for, orders, webhooks, usage and analytics — the operational surface behind the agent doors. It also has its own per-merchant purchase lane (cart/validate → quotes/preview → checkout/intents, see SDK). That lane is separate: do not finish a checkout here for a product you quoted on an MCP door, or the reverse.',
     tools: [],
   },
 ];
