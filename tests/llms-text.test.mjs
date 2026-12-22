@@ -67,9 +67,9 @@ test('the phone rule covers every country and never tells an agent to guess', ()
   assert.doesNotMatch(text, /limited to US|US shipping addresses and USD/);
 });
 
-test('buyer pages: the default browser first, an in-app tab allowed, an iframe or WebView never', () => {
-  assert.match(text, /Best: the phone’s default browser/);
-  assert.match(text, /Also fine: an in-app browser tab/);
+test('buyer pages: an in-app browser tab first, the default browser allowed, an iframe or WebView never', () => {
+  assert.match(text, /Best in a mobile app: an in-app browser tab/);
+  assert.match(text, /Also fine: the phone’s default browser/);
   for (const line of text.split('\n').filter((l) => /WebView|iframe/.test(l))) assert.match(line, /never/i, line);
   const docs = fs.readFileSync(new URL('../components/pages/DocsPage.tsx', import.meta.url), 'utf8');
   assert.doesNotMatch(docs, /SFSafariViewController|Custom Tabs|WebView/, 'the Docs page takes the rule from lib/purchase-guide.ts');

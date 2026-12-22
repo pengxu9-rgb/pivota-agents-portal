@@ -58,7 +58,7 @@ export default function PurchaseGuide() {
         <p className={BODY}><RichText text={CATALOG_PURCHASE} /></p>
       </Section>
 
-      <Section title="Opening buyer pages" description="The phone’s default browser is best. Never an iframe or an embedded WebView."><List items={OPEN_LINK_RULES} /></Section>
+      <Section title="Opening buyer pages" description="In a mobile app, an in-app browser tab is best. Never an iframe or an embedded WebView."><List items={OPEN_LINK_RULES} /></Section>
 
       <Section title="Examples" description="Placeholder values. For the sandbox, use its endpoint and your ak_test_ key.">
         <CodePanel code={PURCHASE_EXAMPLES.prepare} language="curl" />
