@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 
@@ -48,7 +49,7 @@ test('an agent can build the whole purchase from the text alone', () => {
   for (const step of g.PURCHASE_STEPS) assert.ok(text.includes(step.text), step.title);
   for (const row of [...g.FIELD_FORMATS, ...g.ORDER_STATES]) assert.ok(text.includes(row.meaning), row.name);
   for (const row of g.PURCHASE_ERRORS) assert.ok(text.includes(row.answer) && text.includes(row.action), row.situation);
-  for (const line of [...g.TOKEN_RULES, ...g.PRODUCT_URL_RULES, ...g.SANDBOX_PURCHASE, ...g.ORDER_NOTES]) assert.ok(text.includes(line), line);
+  for (const line of [...g.TOKEN_RULES, ...g.PRODUCT_URL_RULES, ...g.SANDBOX_PURCHASE, ...g.ORDER_NOTES, ...g.OPEN_LINK_RULES]) assert.ok(text.includes(line), line);
   // The example an agent copies must itself follow the rules.
   const args = JSON.parse(g.PURCHASE_EXAMPLES.start.split('"arguments":')[1].replace(/}}'$/, ''));
   assert.match(args.shipping_address.phone, /^\+[1-9]\d{6,14}$/);
@@ -64,6 +65,15 @@ test('the phone rule covers every country and never tells an agent to guess', ()
   assert.match(text, /International format, for every country/);
   assert.match(text, /ask for it\. Do not guess it/);
   assert.doesNotMatch(text, /limited to US|US shipping addresses and USD/);
+});
+
+test('buyer pages: an in-app browser tab first, the default browser allowed, an iframe or WebView never', () => {
+  assert.match(text, /Best in a mobile app: an in-app browser tab/);
+  assert.match(text, /Also fine: the phone’s default browser/);
+  for (const line of text.split('\n').filter((l) => /WebView|iframe/.test(l))) assert.match(line, /never/i, line);
+  const docs = fs.readFileSync(new URL('../components/pages/DocsPage.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(docs, /SFSafariViewController|Custom Tabs|WebView/, 'the Docs page takes the rule from lib/purchase-guide.ts');
+  assert.equal(docs.split('OPEN_LINK_SUMMARY').length - 1, 3, 'the import and both places that state the rule');
 });
 
 test('it promises no daily limit and no tax-free price', () => {

@@ -4,7 +4,7 @@ import RichText from '@/components/portal/RichText';
 import SectionHeader from '@/components/portal/SectionHeader';
 import SurfaceCard from '@/components/portal/SurfaceCard';
 import {
-  CATALOG_PURCHASE, ERROR_SHAPE, FIELD_FORMATS, GO_LIVE_STEPS, ORDER_NOTES, ORDER_STATES, PRODUCT_URL_RULES, PURCHASE_ERRORS,
+  CATALOG_PURCHASE, ERROR_SHAPE, FIELD_FORMATS, GO_LIVE_STEPS, OPEN_LINK_RULES, ORDER_NOTES, ORDER_STATES, PRODUCT_URL_RULES, PURCHASE_ERRORS,
   PURCHASE_EXAMPLES, PURCHASE_INTRO, PURCHASE_STEPS, REFUSAL_CAUSES, SANDBOX_PURCHASE, TOKEN_EXAMPLE, TOKEN_RULES,
 } from '@/lib/purchase-guide';
 
@@ -57,6 +57,8 @@ export default function PurchaseGuide() {
         </ol>
         <p className={BODY}><RichText text={CATALOG_PURCHASE} /></p>
       </Section>
+
+      <Section title="Opening buyer pages" description="In a mobile app, an in-app browser tab is best. Never an iframe or an embedded WebView."><List items={OPEN_LINK_RULES} /></Section>
 
       <Section title="Examples" description="Placeholder values. For the sandbox, use its endpoint and your ak_test_ key.">
         <CodePanel code={PURCHASE_EXAMPLES.prepare} language="curl" />

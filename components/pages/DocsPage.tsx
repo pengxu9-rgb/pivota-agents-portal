@@ -10,6 +10,7 @@ import EmptyState from '@/components/portal/EmptyState';
 import InlineNotice from '@/components/portal/InlineNotice';
 import MetricCard from '@/components/portal/MetricCard';
 import PageHeader from '@/components/portal/PageHeader';
+import { OPEN_LINK_SUMMARY } from '@/lib/purchase-guide';
 import PurchaseGuide from '@/components/portal/PurchaseGuide';
 import SearchAnswerGuide from '@/components/portal/SearchAnswerGuide';
 import SectionHeader from '@/components/portal/SectionHeader';
@@ -557,7 +558,7 @@ export default function DocsPage() {
                       <span className="font-semibold text-[var(--portal-fg)]">Approval</span>: an <InlineCode>action_url</InlineCode> on <InlineCode>sandbox.agenpaz.com</InlineCode> that opens the approval page. The buyer approves the quoted total before <InlineCode>next_action.expires_at</InlineCode>.
                     </p>
                     <p className="mt-2">
-                      After each page, go back to Step 4 and poll until the state moves on. In a mobile app, open these pages in an in-app browser tab or the system browser, not an embedded WebView, so the passkey works.
+                      After each page, go back to Step 4 and poll until the state moves on. {OPEN_LINK_SUMMARY}
                     </p>
                   </div>
                 </div>
@@ -951,7 +952,7 @@ export default function DocsPage() {
                     'Once authenticated, a tools/call answers HTTP 200 and tool errors ride inside the JSON-RPC result (isError + error.code). Read the body, not the status. An unauthenticated call is still a 401, and a door that is switched off answers 404.',
                     'Anonymous tools/list on both authenticated doors is 401 by design. Read capabilities from /.well-known/ucp, then authenticate.',
                     'Long searches stream a heartbeat. Keep client read timeouts at 30 seconds or more.',
-                    "Buyer pages your tools return (checkout links, payment links, approval pages) can ask for a card, a 3-D Secure check or a passkey. In a mobile app, open them in an in-app browser tab (SFSafariViewController on iOS, Chrome Custom Tabs on Android) or the system browser, not an embedded WebView: an embedded WebView often can't run passkeys and may leave the buyer no way back.",
+                    `Buyer pages your tools return (checkout links, payment links, approval pages) can ask for a card, a 3-D Secure check or a passkey. ${OPEN_LINK_SUMMARY} The Buy with AgenPaz tab has the details.`,
                     'Your REST control-plane key defaults to 100 requests per minute and 10,000 per day. Ask for a partner tier before launch traffic.',
                     'The store that sold the order handles returns and refunds. Pivota cannot request them. Once an order is placed, get_order says who to contact in after_sales, and names the store when it is known.',
                     'Treat API keys as server-only credentials. Keep webhook management, key rotation and order operations in this portal or your backend.',
