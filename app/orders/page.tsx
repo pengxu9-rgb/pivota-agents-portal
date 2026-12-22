@@ -11,6 +11,7 @@ import SectionHeader from '@/components/portal/SectionHeader';
 import StatusBadge from '@/components/portal/StatusBadge';
 import SurfaceCard from '@/components/portal/SurfaceCard';
 import { agentApi } from '@/lib/api-client';
+import { fetchAllOrders, filterOrders, isPaidStatus, ORDERS_PAGE_SIZE, ordersToCsv, toOrderRow, type OrderRow } from '@/lib/orders-export';
 import { logError } from '@/lib/safe-log';
 
 const STATUS_TONES: Record<string, 'success' | 'warning' | 'critical' | 'info' | 'neutral'> = {
@@ -43,9 +44,10 @@ const isActiveApiKeyError = (error: any) => {
 
 export default function OrdersPage() {
   const router = useRouter();
-  const [orders, setOrders] = useState<any[]>([]);
+  const [orders, setOrders] = useState<OrderRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [statusMessage, setStatusMessage] = useState<{ tone: 'success' | 'critical'; text: string } | null>(null);
@@ -74,18 +76,8 @@ export default function OrdersPage() {
       setLoading(true);
       setLoadError(null);
       setLoadErrorKind(null);
-      const data = await agentApi.getOrders(100);
-      const mappedOrders = (data || []).map((order: any) => ({
-        id: order.order_id,
-        order_id: order.order_id,
-        order_number: order.order_id,
-        customer_email: order.customer_email,
-        total_amount: Number(order.total ?? order.amount ?? 0) || 0,
-        status: order.payment_status || order.status,
-        created_at: order.created_at,
-        merchant_id: order.merchant_id,
-      }));
-      setOrders(mappedOrders);
+      const data = await agentApi.getOrders(ORDERS_PAGE_SIZE);
+      setOrders((data || []).map(toOrderRow));
     } catch (error: any) {
       logError('Failed to load orders:', error);
       setOrders([]);
@@ -94,6 +86,35 @@ export default function OrdersPage() {
     } finally {
       setLoading(false);
       setRefreshing(false);
+    }
+  };
+
+  // Same filters as the list, over every order rather than the newest 100 it shows.
+  const handleExport = async () => {
+    setExporting(true);
+    setStatusMessage(null);
+    try {
+      const rows = filterOrders(
+        await fetchAllOrders((limit, offset) => agentApi.getOrders(limit, offset)),
+        searchTerm,
+        statusFilter,
+      );
+      if (rows.length === 0) {
+        setStatusMessage({ tone: 'critical', text: 'No orders match these filters, so there is nothing to export.' });
+        return;
+      }
+      const url = URL.createObjectURL(new Blob([ordersToCsv(rows)], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `pivota-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatusMessage({ tone: 'success', text: `Exported ${rows.length} ${rows.length === 1 ? 'order' : 'orders'}.` });
+    } catch (error: any) {
+      logError('Failed to export orders:', error);
+      setStatusMessage({ tone: 'critical', text: 'Your orders could not be exported. Try again in a minute.' });
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -168,19 +189,11 @@ export default function OrdersPage() {
   };
 
   const filteredOrders = useMemo(
-    () =>
-      orders.filter((order) => {
-        const matchesSearch =
-          !searchTerm ||
-          order.order_number?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          order.customer_email?.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesStatus = statusFilter === 'all' || order.status === statusFilter;
-        return matchesSearch && matchesStatus;
-      }),
+    () => filterOrders(orders, searchTerm, statusFilter),
     [orders, searchTerm, statusFilter],
   );
 
-  const hasPaidOrders = filteredOrders.some((order) => order.status === 'paid' || order.status === 'completed');
+  const hasPaidOrders = filteredOrders.some((order) => isPaidStatus(order.status));
 
   return (
     <div className="min-h-screen bg-transparent">
@@ -200,9 +213,13 @@ export default function OrdersPage() {
               <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
               <span>Refresh</span>
             </button>
-            <button className="inline-flex items-center gap-2 rounded-xl bg-[var(--portal-accent)] px-4 py-2.5 text-sm font-medium text-white hover:bg-[var(--portal-accent-strong)]">
+            <button
+              onClick={() => void handleExport()}
+              disabled={loading || exporting || (filteredOrders.length === 0 && orders.length < ORDERS_PAGE_SIZE)}
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--portal-accent)] px-4 py-2.5 text-sm font-medium text-white hover:bg-[var(--portal-accent-strong)] disabled:cursor-not-allowed disabled:opacity-50"
+            >
               <Download className="h-4 w-4" />
-              <span>Export</span>
+              <span>{exporting ? 'Exporting…' : 'Export CSV'}</span>
             </button>
           </>
         }
@@ -241,6 +258,7 @@ export default function OrdersPage() {
             >
               <option value="all">All statuses</option>
               <option value="pending">Pending</option>
+              <option value="paid">Paid</option>
               <option value="processing">Processing</option>
               <option value="completed">Completed</option>
               <option value="cancelled">Cancelled</option>
@@ -251,7 +269,7 @@ export default function OrdersPage() {
 
         <SurfaceCard className="overflow-hidden">
           <div className="border-b border-[var(--portal-border)] px-5 py-4">
-            <SectionHeader title="Order list" description={`${filteredOrders.length} matching orders`} />
+            <SectionHeader title="Order list" description={`${filteredOrders.length} matching orders${orders.length === ORDERS_PAGE_SIZE ? ` in your newest ${ORDERS_PAGE_SIZE}. Export includes older ones.` : ''}`} />
           </div>
           <div className="p-5">
             {loading ? (
