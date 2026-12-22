@@ -532,6 +532,9 @@ export default function DocsPage() {
                       Send <InlineCode>idempotency_key</InlineCode>, <InlineCode>merchant_id</InlineCode>, <InlineCode>product_id</InlineCode>, <InlineCode>quantity</InlineCode>, <InlineCode>expected_unit_price_minor</InlineCode>, <InlineCode>expected_currency</InlineCode>, <InlineCode>consent_version</InlineCode>, <InlineCode>customer_email</InlineCode> and <InlineCode>shipping_address</InlineCode> (<InlineCode>name</InlineCode>, <InlineCode>phone</InlineCode>, <InlineCode>address_line1</InlineCode>, <InlineCode>city</InlineCode>, <InlineCode>state</InlineCode>, <InlineCode>postal_code</InlineCode>, <InlineCode>country</InlineCode>).
                     </p>
                     <p className="mt-2">
+                      Send <InlineCode>phone</InlineCode> in international format for every country: <InlineCode>+</InlineCode>, the country code, then the number, for example <InlineCode>+14155550100</InlineCode> or <InlineCode>+6561234567</InlineCode>. If the buyer leaves out the country code, ask for it instead of guessing.
+                    </p>
+                    <p className="mt-2">
                       <InlineCode>variant_id</InlineCode> is required when <InlineCode>get_product</InlineCode> lists more than one variant: send that variant&apos;s id, a digit string. <InlineCode>consent_version</InlineCode> is a short tag, at most 32 characters, naming the version of <em>your</em> purchase terms the buyer accepted; it is recorded with the purchase. Reuse an idempotency key only for an identical retry. Save the returned order ID.
                     </p>
                   </div>
