@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, KeyRound, Loader2 } from 'lucide-react';
+import PasswordInput from '@/components/portal/PasswordInput';
 import { agentApi } from '@/lib/api-client';
 
 // Mirrors the backend's _validate_password_strength so the user sees the rule
@@ -154,8 +155,9 @@ function ResetPasswordForm() {
             <form onSubmit={handleSubmit} className="mt-8 space-y-5">
               <label className="block">
                 <span className="mb-2 block text-sm font-medium text-[var(--portal-fg)]">New password</span>
-                <input
-                  type="password"
+                <PasswordInput
+                  label="New password"
+                  aria-describedby="password-rule"
                   required
                   value={newPassword}
                   onChange={(event) => setNewPassword(event.target.value)}
@@ -163,15 +165,15 @@ function ResetPasswordForm() {
                   disabled={!token}
                   className="w-full rounded-2xl border border-[var(--portal-border-strong)] bg-[var(--portal-surface)] px-4 py-3 text-sm text-[var(--portal-fg)] outline-none focus:border-[var(--portal-accent)]"
                 />
-                <span className="mt-2 block text-xs text-[var(--portal-fg-subtle)]">
+                <span id="password-rule" className="mt-2 block text-xs text-[var(--portal-fg-subtle)]">
                   At least 8 characters, with an uppercase letter, a lowercase letter and a number.
                 </span>
               </label>
 
               <label className="block">
                 <span className="mb-2 block text-sm font-medium text-[var(--portal-fg)]">Confirm new password</span>
-                <input
-                  type="password"
+                <PasswordInput
+                  label="Confirm new password"
                   required
                   value={confirmPassword}
                   onChange={(event) => setConfirmPassword(event.target.value)}

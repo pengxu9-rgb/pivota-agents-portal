@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { ArrowRight, Command, KeyRound, Loader2, ScrollText, Webhook } from 'lucide-react';
+import PasswordInput from '@/components/portal/PasswordInput';
 import { agentApi } from '@/lib/api-client';
 import { PORTAL_V2_ENABLED, SANDBOX_ENABLED } from '@/lib/features';
 import { requestSandboxSetup, sandboxDestination } from '@/lib/sandbox-entry';
@@ -203,9 +204,9 @@ function LoginForm({ setupSandbox, next, signup = '/signup' }: { setupSandbox: b
                     Forgot password?
                   </Link>
                 </div>
-                <input
+                <PasswordInput
                   id="password"
-                  type="password"
+                  label="Password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   required

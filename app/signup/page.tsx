@@ -17,6 +17,7 @@ import {
   User,
 } from 'lucide-react';
 import InlineNotice from '@/components/portal/InlineNotice';
+import PasswordInput from '@/components/portal/PasswordInput';
 import { agentApi } from '@/lib/api-client';
 import { SANDBOX_ENABLED } from '@/lib/features';
 
@@ -345,8 +346,8 @@ function SignupForm({ login }: { login: string }) {
                     <Key className="h-4 w-4 text-[var(--portal-fg-subtle)]" />
                     <span>Password</span>
                   </span>
-                  <input
-                    type="password"
+                  <PasswordInput
+                    label="Password"
                     required
                     autoComplete="new-password"
                     value={formData.password}
@@ -358,8 +359,8 @@ function SignupForm({ login }: { login: string }) {
 
                 <label className="block">
                   <span className="mb-2 block text-sm font-medium text-[var(--portal-fg)]">Confirm password</span>
-                  <input
-                    type="password"
+                  <PasswordInput
+                    label="Confirm password"
                     required
                     autoComplete="new-password"
                     value={formData.confirmPassword}
