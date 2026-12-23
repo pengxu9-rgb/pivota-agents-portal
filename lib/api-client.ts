@@ -6,6 +6,7 @@
 import axios, { AxiosInstance } from 'axios';
 import { API_CONFIG } from './config';
 import { logError } from './safe-log';
+import { EXPIRED_SIGN_IN, isSessionOver } from './session-expiry';
 
 class AgentApiClient {
   private client: AxiosInstance;
@@ -54,6 +55,17 @@ class AgentApiClient {
       }
       
       return config;
+    });
+
+    // Every page only checks that a session is stored, so an expired one is caught here.
+    this.client.interceptors.response.use(undefined, (error) => {
+      const { status, data } = error?.response ?? {};
+      if (isSessionOver(status, data?.detail, error?.config?.headers?.Authorization, localStorage.getItem('agent_token'))) {
+        // Only the session goes: the stored API key is shown once, and login() drops it for another agent.
+        localStorage.removeItem('agent_token');
+        window.location.replace(EXPIRED_SIGN_IN);
+      }
+      return Promise.reject(error);
     });
   }
 
