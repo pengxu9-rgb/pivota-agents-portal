@@ -53,5 +53,5 @@ jobs:
           docker build --target builder --build-arg NEXT_PUBLIC_FEATURE_PORTAL_V2=true \
             --build-arg NEXT_PUBLIC_FEATURE_SANDBOX=true --build-arg NEXT_PUBLIC_SANDBOX_BROWSER_SEARCH=true \
             --build-arg NEXT_PUBLIC_FEATURE_GO_LIVE=true .
-      - name: Verify the orders export and status filter
-        run: node --experimental-strip-types --test tests/orders-export.test.mjs
+      - name: Verify the orders export, status filter and session expiry
+        run: node --experimental-strip-types --test tests/orders-export.test.mjs tests/session-expiry.test.mjs

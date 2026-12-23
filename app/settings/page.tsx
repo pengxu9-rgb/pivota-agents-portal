@@ -11,6 +11,7 @@ import SectionHeader from '@/components/portal/SectionHeader';
 import StatusBadge from '@/components/portal/StatusBadge';
 import SurfaceCard from '@/components/portal/SurfaceCard';
 import BuyerIdentityIssuers from '@/components/portal/BuyerIdentityIssuers';
+import PasswordInput from '@/components/portal/PasswordInput';
 import { agentApi } from '@/lib/api-client';
 import { logError } from '@/lib/safe-log';
 import { deliveredRate } from '@/lib/webhook-summary';
@@ -413,8 +414,8 @@ export default function SettingsPage() {
             <form onSubmit={handlePasswordSubmit} className="mt-5 space-y-4">
               <label className="block">
                 <span className="mb-2 block text-sm font-medium text-[var(--portal-fg)]">Current password</span>
-                <input
-                  type="password"
+                <PasswordInput
+                  label="Current password"
                   value={passwordForm.currentPassword}
                   onChange={(event) => setPasswordForm((current) => ({ ...current, currentPassword: event.target.value }))}
                   className="w-full rounded-xl border border-[var(--portal-border-strong)] bg-[var(--portal-surface)] px-3 py-2.5 text-sm text-[var(--portal-fg)] outline-none focus:border-[var(--portal-accent)]"
@@ -423,8 +424,8 @@ export default function SettingsPage() {
               </label>
               <label className="block">
                 <span className="mb-2 block text-sm font-medium text-[var(--portal-fg)]">New password</span>
-                <input
-                  type="password"
+                <PasswordInput
+                  label="New password"
                   value={passwordForm.newPassword}
                   onChange={(event) => setPasswordForm((current) => ({ ...current, newPassword: event.target.value }))}
                   className="w-full rounded-xl border border-[var(--portal-border-strong)] bg-[var(--portal-surface)] px-3 py-2.5 text-sm text-[var(--portal-fg)] outline-none focus:border-[var(--portal-accent)]"
@@ -433,8 +434,8 @@ export default function SettingsPage() {
               </label>
               <label className="block">
                 <span className="mb-2 block text-sm font-medium text-[var(--portal-fg)]">Confirm new password</span>
-                <input
-                  type="password"
+                <PasswordInput
+                  label="Confirm new password"
                   value={passwordForm.confirmPassword}
                   onChange={(event) => setPasswordForm((current) => ({ ...current, confirmPassword: event.target.value }))}
                   className="w-full rounded-xl border border-[var(--portal-border-strong)] bg-[var(--portal-surface)] px-3 py-2.5 text-sm text-[var(--portal-fg)] outline-none focus:border-[var(--portal-accent)]"

@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { ArrowRight, Command, KeyRound, Loader2, ScrollText, Webhook } from 'lucide-react';
+import PasswordInput from '@/components/portal/PasswordInput';
 import { agentApi } from '@/lib/api-client';
 import { PORTAL_V2_ENABLED, SANDBOX_ENABLED } from '@/lib/features';
 import { requestSandboxSetup, sandboxDestination } from '@/lib/sandbox-entry';
@@ -71,6 +72,11 @@ function LoginForm({ setupSandbox, next, signup = '/signup' }: { setupSandbox: b
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [expired, setExpired] = useState(false);
+
+  useEffect(() => {
+    setExpired(new URLSearchParams(window.location.search).has('expired'));
+  }, []);
 
   const handleLogin = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -161,6 +167,12 @@ function LoginForm({ setupSandbox, next, signup = '/signup' }: { setupSandbox: b
               </p>
             </div>
 
+            {expired && !error ? (
+              <div role="status" className="mt-6 rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-3 text-sm text-[var(--portal-fg)]">
+                Your session has expired. Sign in again to continue.
+              </div>
+            ) : null}
+
             {error ? (
               <div className="mt-6 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
                 {error}
@@ -192,9 +204,9 @@ function LoginForm({ setupSandbox, next, signup = '/signup' }: { setupSandbox: b
                     Forgot password?
                   </Link>
                 </div>
-                <input
+                <PasswordInput
                   id="password"
-                  type="password"
+                  label="Password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   required
