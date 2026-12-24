@@ -112,6 +112,7 @@ export const ORDER_STATES: { name: string; meaning: string }[] = [
 export const ORDER_NOTES: string[] = [
   'Money is in `totals`, in minor units: `our_price_minor`, `quoted_total_minor`, `shipping_minor`, `tax_minor`, `final_total_minor` and `currency`. When `totals.ceiling_source` is there, `quoted_total_minor` is the most the buyer can pay, not the price. `final_total_minor` is what the store charged. A value is missing or empty until it is known. Shipping can cost more than the item.',
   'There is no cancel call for these purchases. One that the buyer does not approve ends by itself, and nothing is charged.',
+  'If the card is declined at the approval, let the buyer wait a few minutes before approving again: the card network can refuse an identical approval within about a minute. Keep the same order, and do not start a second one beside it.',
   'Returns and refunds are handled by the store. On a placed order, `after_sales` says so and gives `store_domain` when we know it.',
 ];
 
