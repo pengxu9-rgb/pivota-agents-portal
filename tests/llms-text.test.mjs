@@ -102,3 +102,14 @@ test('an agent learns which cards work before it shows a buy button, and what a 
   assert.match(notAdded, /`failed`, and nothing is charged/);
   assert.ok(text.includes(cards) && text.includes(notAdded));
 });
+
+test('a declined payment: on the approval page the order stays open, at the store it ends and the buyer can start a new one', () => {
+  const [page, store] = ['If the card is declined on the approval page', 'If the store does not accept the payment'].map(start => g.ORDER_NOTES.find(line => line.startsWith(start)));
+  assert.match(page, /the order stays open/);
+  assert.match(page, /do not start a second one/);
+  assert.match(store, /ends by itself as `failed`, with `checkout_payment_declined` in `detail\.last_error_code`/);
+  assert.match(store, /needs a new key\. With the same card and the same amount, wait a few minutes first/);
+  // An answer we could not read is not a decline: that one stays open while we check it with the store.
+  assert.match(text, /If `reconciliation_required` is true or `retry_allowed` is false, we are checking the order with the store/);
+  assert.ok(text.includes(page) && text.includes(store));
+});
