@@ -44,7 +44,7 @@ export const SEARCH_ANSWER_NOTES: { title: string; text: string }[] = [
   },
   {
     title: 'Products from Shopify’s catalog',
-    text: 'Read `shopify_catalog_results` as well as `products`, also when `products` is empty. Each product has a `title`, the store’s `merchant_domain` and its options in `catalog_variants`, each with a `title` and its own `product_url`. `brand` and `image_url` are there when the catalog sends them. `catalog_list_price` (minor units) and `catalog_available` are for information only. Let the buyer choose the option, then send its `product_url` to `prepare_purchase`, which confirms the price and the stock with the store. Keep the links as they are. Load a picture directly from its address, and do not store it.',
+    text: 'Read `shopify_catalog_results` as well as `products`, also when `products` is empty. Both lists answer the same search, so choose by how well a product fits the buyer’s words, not by the list it comes from. Each product has a `title`, the store’s `merchant_domain` and its options in `catalog_variants`, each with a `title` and its own `product_url`. `brand` and `image_url` are there when the catalog sends them. `catalog_list_price` (minor units) and `catalog_available` are for information only. Let the buyer choose the option, then send its `product_url` to `prepare_purchase`, which confirms the price and the stock with the store. Keep the links as they are. Load a picture directly from its address, and do not store it.',
   },
   {
     title: 'A country we do not price for',
