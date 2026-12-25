@@ -10,13 +10,13 @@ export const SEARCH_ANSWER_WHERE =
   'These fields are for the native MCP door. Parse the JSON in `result.content[0].text`. First check for a JSON-RPC `error` or `result.isError`, even on HTTP 200.';
 
 export const SEARCH_ANSWER_FIELDS: { name: string; meaning: string }[] = [
-  { name: 'products', meaning: 'The products found. Always read products from here.' },
+  { name: 'products', meaning: 'The products from our own catalog. Read them from here, and read the lists from other sources too.' },
   { name: 'total`, `page`, `page_size', meaning: 'Paging. Ask for the next page with `page`; `page_size` can be 1 to 50.' },
   { name: 'reply', meaning: 'Text you can show the buyer.' },
   { name: 'clarification', meaning: 'A question to ask the buyer before searching again. It can come with products.' },
   { name: 'empty_reason', meaning: 'Why no products came back. See “When no products come back” below.' },
   { name: 'market_assumed', meaning: 'You sent no `market`, so the search was answered for a US buyer. Send the buyer’s two-letter country, for example `"market": "US"`.' },
-  { name: 'shopify_catalog_results`, `affiliate_catalog_results', meaning: 'Products from other sources, when your agent has access to them. They are separate from `products`.' },
+  { name: 'shopify_catalog_results`, `affiliate_catalog_results', meaning: 'Products from other sources, when your agent has access to them. Either list can hold what `products` does not. See “Products from Shopify’s catalog” below.' },
   { name: 'metadata', meaning: 'Signs that the answer is incomplete. See “Incomplete answers” below.' },
 ];
 
@@ -41,6 +41,10 @@ export const SEARCH_ANSWER_NOTES: { title: string; text: string }[] = [
   {
     title: 'Empty, with no empty_reason',
     text: 'Read `clarification` or `reply`: we are asking the buyer a question or saying what to do next. Products from another source may also be present.',
+  },
+  {
+    title: 'Products from Shopify’s catalog',
+    text: 'Read `shopify_catalog_results` as well as `products`, also when `products` is empty. Each product has a `title`, the store’s `merchant_domain` and its options in `catalog_variants`, each with a `title` and its own `product_url`. `brand` and `image_url` are there when the catalog sends them. `catalog_list_price` (minor units) and `catalog_available` are for information only. Let the buyer choose the option, then send its `product_url` to `prepare_purchase`, which confirms the price and the stock with the store. Keep the links as they are. Load a picture directly from its address, and do not store it.',
   },
   {
     title: 'A country we do not price for',

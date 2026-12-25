@@ -29,15 +29,15 @@ export const TOKEN_EXAMPLE = `{"iss":"https://auth.partner.example","aud":"AUDIE
 export const PURCHASE_STEPS: GuideStep[] = [
   {
     title: 'Check the item: `prepare_purchase`',
-    text: 'Send `merchant_domain`, `product_url`, `variant_id`, `quantity` and `market_country`. The answer’s `selection` has the product name, variant, `currency` and `unit_price_minor`, read live from the store. The price does not include shipping, and in some countries not tax. The buyer sees the full total before approving. Nothing is ordered or reserved. In production you can leave out `variant_id` if `tools/list` does not require it: `status` is then `selection_required` and `variants` lists the choices. Ask the buyer to choose, then call again with that `variant_id`.',
+    text: 'Send `merchant_domain`, `product_url`, `variant_id`, `quantity` and `market_country`. The answer’s `selection` has the product name, variant, `currency` and `unit_price_minor`, read live from the store. The price does not include shipping, and in some countries not tax. Before approving, the buyer sees the most they can pay: this price with an allowance for tax and shipping. Say “up to” until the order is placed. Nothing is ordered or reserved. An answer can take up to 25 seconds, because we ask the store. In production you can leave out `variant_id` if `tools/list` does not require it: `status` is then `selection_required` and `variants` lists the choices. Ask the buyer to choose, then call again with that `variant_id`.',
   },
   {
     title: 'Confirm with the buyer',
-    text: 'Show the store, product, variant, quantity and price from `selection`. Settle any size or shade before you go on.',
+    text: 'Show the store, product, variant, quantity and price from `selection`. Settle any size or shade before you go on. Read the delivery address back too: once an order is placed, only the store can change it.',
   },
   {
     title: 'Open the purchase: `start_purchase`',
-    text: 'Send the same `merchant_domain`, `product_url`, `variant_id` and `quantity`. Copy `expected_unit_price_minor` and `expected_currency` from `selection`. Add `consent_version`, a new `idempotency_key`, `customer_email` and `shipping_address`. Leave out `market_country` and `payment_preference`. Save the `order_id` from the answer.',
+    text: 'Send the same `merchant_domain`, `product_url`, `variant_id` and `quantity`. If `prepare_purchase` returned a `product_url`, send that one, with the `merchant_domain` from `selection`: the store’s own address can differ from the link. Copy `expected_unit_price_minor` and `expected_currency` from `selection`. Add `consent_version`, a new `idempotency_key`, `customer_email` and `shipping_address`. Leave out `market_country` and `payment_preference`. Save the `order_id` from the answer.',
   },
   {
     title: 'Give the buyer the AgenPaz link',
@@ -45,7 +45,7 @@ export const PURCHASE_STEPS: GuideStep[] = [
   },
   {
     title: 'Follow it: `get_order`',
-    text: 'Call `get_order` with the `order_id`, waiting `poll_after_seconds` between calls, until `status` is `completed`, `failed`, `refused` or `expired`. There are no webhooks for these purchases. If `reconciliation_required` is true or `retry_allowed` is false, keep polling the same order and never start another.',
+    text: 'Call `get_order` with the `order_id`, waiting `poll_after_seconds` between calls, until `status` is `completed`, `failed`, `refused` or `expired`. There are no webhooks for these purchases. If `reconciliation_required` is true or `retry_allowed` is false, we are checking the order with the store: ask once every 10 minutes, keep the `order_id` with the buyer’s contact, and never start another.',
   },
 ];
 
@@ -65,7 +65,7 @@ export const OPEN_LINK_RULES: string[] = [
 ];
 
 export const CATALOG_PURCHASE =
-  'To buy a product you found with `search_catalog`, call `get_product`, then `start_purchase` with `merchant_id` and `product_id` in place of `merchant_domain` and `product_url`. Use the seller id that `get_product` accepts, never `external_seed` (it answers `NO_MERCHANT_OFFER`). Send `get_product`’s current price, and `variant_id` when it lists more than one variant. The rest is the same.';
+  'To buy a product you found with `search_catalog`, send its `destination_url` to `prepare_purchase` as the `product_url` and go on from step 1. For a product from Shopify’s catalog, send the `product_url` of the option the buyer chose. In the sandbox, buy by catalog id instead, as described there.';
 
 export const FIELD_FORMATS: { name: string; meaning: string }[] = [
   {
@@ -75,7 +75,7 @@ export const FIELD_FORMATS: { name: string; meaning: string }[] = [
   { name: 'shipping_address.name', meaning: 'Full name, given name first, with a space. A single word is refused.' },
   {
     name: 'shipping_address',
-    meaning: 'Required: `name`, `phone`, `address_line1`, `city` and `country` (two letters). Also send `state` and `postal_code` where the country uses them. `address_line2` is optional.',
+    meaning: 'Required: `name`, `phone`, `address_line1`, `city` and `country` (two letters). Also send `state` and `postal_code` where the country uses them. `address_line2` is optional. Leave out what the buyer did not give, and never send a placeholder such as `-`.',
   },
   { name: 'variant_id', meaning: 'A string, not a number. For Shopify stores it is digits only.' },
   { name: 'expected_unit_price_minor', meaning: 'The unit price you showed the buyer, in minor units: 1199 is USD 11.99. JPY has no minor unit, so 1200 is ¥1,200. (`search_catalog` prices are in main units.)' },
@@ -90,8 +90,10 @@ export const FIELD_FORMATS: { name: string; meaning: string }[] = [
 export const PRODUCT_URL_RULES: string[] = [
   'Production serves the US (`US`, USD), Canada (`CA`, CAD), Hong Kong (`HK`, HKD) and Japan (`JP`, JPY). The item is priced in that market’s currency and ships inside that country. The sandbox serves `US` and USD only.',
   'The product does not need to be in our catalog, and you do not need to send us store names or a list of URLs. `prepare_purchase` tells you whether we can buy an item.',
-  'Send the store’s own product page, such as `https://shop.example/products/item`. Remove language and collection parts from the path. A matching `variant=` and utm, gclid, fbclid or srsltid parameters are fine. Cart and checkout URLs are refused.',
-  'Do not send `url` or `canonical_url` from `get_product`: those are Pivota pages.',
+  'Send the store’s own product page, such as `https://shop.example/products/item`. Remove language and collection parts from the path. A matching `variant=` and utm, gclid, fbclid or srsltid parameters are fine, and so is the click tag on links we gave you. Cart and checkout URLs are refused.',
+  'A link from another search or an affiliate network: send the product page that it ends on. We do not follow redirects or short links, and pages of Google, of marketplaces and of some large retailers do not work. From that address, cut everything after `?` except `variant=`: a field we do not know is refused, because it could choose another size or color. We use only the product’s own address, so the network’s tracking does not reach the store, and it earns no commission on an order through us.',
+  'Show a buy button only after `prepare_purchase` has confirmed the item. When it refuses the item, open the store’s own page for the buyer, with your own link: its tracking still counts there. After `start_purchase`, do not offer the store’s page while the order is open: the buyer could pay twice.',
+  'Do not send `url` or `canonical_url` from our answers: those are Pivota pages.',
   'Shopify product pages work in every market above. Some other US stores work too, one unit at a time.',
   '`quantity` is 1 to 10. Items we have not seen before can be bought one at a time.',
   'No email or address yet? If `tools/list` shows `collect_shipping`, send `collect_shipping: true` and leave out `customer_email` and `shipping_address`. The buyer enters them on the AgenPaz page. This is for US product URLs, and is not in the sandbox.',
@@ -100,7 +102,7 @@ export const PRODUCT_URL_RULES: string[] = [
 export const ORDER_STATES: { name: string; meaning: string }[] = [
   { name: 'routing', meaning: 'We are opening the purchase.' },
   { name: 'needs_payment_method', meaning: 'The buyer needs to open the link and add or choose a card.' },
-  { name: 'locking', meaning: 'We are getting the store’s total with tax and shipping.' },
+  { name: 'locking', meaning: 'We are checking the item once more and working out the most the buyer can pay.' },
   { name: 'awaiting_buyer_authorization', meaning: 'The buyer needs to open the link and approve.' },
   { name: 'placing', meaning: 'Approved. The order is being placed.' },
   { name: 'completed', meaning: 'The order is placed. This is the only state that means success.' },
@@ -108,7 +110,9 @@ export const ORDER_STATES: { name: string; meaning: string }[] = [
 ];
 
 export const ORDER_NOTES: string[] = [
-  'Money is in `totals`, in minor units: `our_price_minor`, `quoted_total_minor`, `shipping_minor`, `tax_minor`, `final_total_minor` and `currency`. A value is missing or empty until it is known. Shipping can cost more than the item.',
+  'Money is in `totals`, in minor units: `our_price_minor`, `quoted_total_minor`, `shipping_minor`, `tax_minor`, `final_total_minor` and `currency`. When `totals.ceiling_source` is there, `quoted_total_minor` is the most the buyer can pay, not the price. `final_total_minor` is what the store charged. A value is missing or empty until it is known. Shipping can cost more than the item.',
+  'There is no cancel call for these purchases. One that the buyer does not approve ends by itself, and nothing is charged.',
+  'If the card is declined at the approval, let the buyer wait a few minutes before approving again: the card network can refuse an identical approval within about a minute. Keep the same order, and do not start a second one beside it.',
   'Returns and refunds are handled by the store. On a placed order, `after_sales` says so and gives `store_domain` when we know it.',
 ];
 
@@ -134,7 +138,7 @@ export const PURCHASE_ERRORS: ErrorRow[] = [
 ];
 
 export const REFUSAL_CAUSES =
-  'Causes when we cannot buy an item: `merchant_not_eligible`, `merchant_not_purchasable` and `seller_excluded` (we do not buy from this store), `row_not_found` (we could not confirm the page), `row_variant_unverified` and `row_variant_ambiguous` (we could not confirm the variant), `product_ambiguous`, and `amount_over_limit`. `not_available` (or `prepare_not_authorized`) means purchases are not on for your agent yet: in production, see the Go live page; in the sandbox, wait up to 30 minutes after you register your issuer.';
+  'Causes when we cannot buy an item: `merchant_not_eligible`, `merchant_not_purchasable` and `seller_excluded` (we do not buy from this store), `row_not_found` (we could not confirm the page), `row_variant_unverified` and `row_variant_ambiguous` (we could not confirm the variant), `product_ambiguous`, and `amount_over_limit`. `not_available` (or `prepare_not_authorized`) means purchases are not on for your agent yet, or this item cannot be checked. If no check has ever worked for your agent: in production, see the Go live page; in the sandbox, wait up to 30 minutes after you register your issuer.';
 
 export const SANDBOX_PURCHASE: string[] = [
   'The flow and answers are the same, but simulated: no card is charged and no order reaches a store. Every tool result has `_meta.sandbox` set to true.',
