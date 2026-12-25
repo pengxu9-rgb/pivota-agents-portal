@@ -93,3 +93,12 @@ test('every link goes to our own hosts or to a placeholder', () => {
   assert.ok(hosts.length > 5);
   for (const host of hosts) assert.match(host, /(^|\.)(pivota\.cc|agenpaz\.com|example|example\.com)$/, host);
 });
+
+test('an agent learns which cards work before it shows a buy button, and what a failed card means', () => {
+  const cards = g.PRODUCT_URL_RULES.find(line => line.startsWith('Cards:'));
+  for (const name of ['Visa', 'Mastercard', 'American Express', 'passkey']) assert.ok(cards.includes(name), name);
+  assert.match(cards, /do not send a payment method/);
+  const notAdded = g.ORDER_NOTES.find(line => line.startsWith('If the card cannot be added'));
+  assert.match(notAdded, /`failed`, and nothing is charged/);
+  assert.ok(text.includes(cards) && text.includes(notAdded));
+});
