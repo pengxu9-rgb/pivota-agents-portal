@@ -115,9 +115,8 @@ export const ORDER_NOTES: string[] = [
   'If the card is declined at the approval, let the buyer wait a few minutes before approving again: the card network can refuse an identical approval within about a minute. Keep the same order, and do not start a second one beside it.',
   'Returns and refunds are handled by the store. On a placed order, `after_sales` says so and gives `store_domain` when we know it.',
   'When we have it, `after_sales.contact` says how to reach that store. It holds `email`, `page_url` (the store’s contact page) or both, as the store publishes them, with `source` and `checked_at`. Example: `{"email": "help@shop.example", "page_url": "https://shop.example/pages/contact", "source": "store_page", "checked_at": "2026-12-26T09:04:00Z"}`.',
-  'Show the contact when the buyer asks about a return, a refund or a problem with the order. The buyer writes to the store and gives the order number from the store’s confirmation email. With only `page_url`, give the buyer the link. Your agent may fill in a form there, but the buyer checks it and sends it.',
-  '`contact` can be missing. Some stores publish neither, and for a store that is new to us it can appear a little after the order. When the buyer needs it, call `get_order` for the same order again. If it is still missing, send the buyer to the store’s confirmation email.',
-  'Do not save the contact on your side. Read it again with `get_order` each time, because a store can change it. The sandbox does not return `contact`.',
+  'Show the contact when the buyer asks about a return, a refund or a problem with the order. The buyer writes to the store and gives the order number from the store’s confirmation email. With only `page_url`, give the buyer the link, or prefill the form there for them.',
+  '`contact` can be missing: some stores publish none, and for a store that is new to us it can appear a little after the order. A store can also change it, so call `get_order` again when the buyer needs it. If it is still missing, send the buyer to the store’s confirmation email. The sandbox does not return `contact`.',
 ];
 
 export const ERROR_SHAPE =
