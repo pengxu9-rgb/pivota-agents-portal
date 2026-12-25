@@ -98,8 +98,9 @@ test('an agent learns which cards work before it shows a buy button, and what a 
   const cards = g.PRODUCT_URL_RULES.find(line => line.startsWith('Cards:'));
   for (const name of ['Visa', 'Mastercard', 'American Express', 'passkey']) assert.ok(cards.includes(name), name);
   assert.match(cards, /do not send a payment method/);
-  const notAdded = g.ORDER_NOTES.find(line => line.startsWith('If the card cannot be added'));
-  assert.match(notAdded, /`failed`, and nothing is charged/);
+  const notAdded = g.ORDER_NOTES.find(line => line.startsWith('If a card cannot be added'));
+  // First another try in the same order; a new purchase only after it has ended.
+  assert.match(notAdded, /try again on the AgenPaz page first.*do not start a second one.*ends as `failed`, nothing is charged\. Then start a new purchase/);
   assert.ok(text.includes(cards) && text.includes(notAdded));
 });
 
