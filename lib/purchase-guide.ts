@@ -89,6 +89,7 @@ export const FIELD_FORMATS: { name: string; meaning: string }[] = [
 
 export const PRODUCT_URL_RULES: string[] = [
   'Production serves the US (`US`, USD), Canada (`CA`, CAD), Hong Kong (`HK`, HKD) and Japan (`JP`, JPY). The item is priced in that market’s currency and ships inside that country. The sandbox serves `US` and USD only.',
+  'Cards: for a US order, the buyer pays with a Visa or a Mastercard, each with a passkey. American Express and other cards do not work yet: open the store’s own page for those buyers instead of starting a purchase. The buyer chooses the card on the AgenPaz page, so do not send a payment method.',
   'The product does not need to be in our catalog, and you do not need to send us store names or a list of URLs. `prepare_purchase` tells you whether we can buy an item.',
   'Send the store’s own product page, such as `https://shop.example/products/item`. Remove language and collection parts from the path. A matching `variant=` and utm, gclid, fbclid or srsltid parameters are fine, and so is the click tag on links we gave you. Cart and checkout URLs are refused.',
   'A link from another search or an affiliate network: send the product page that it ends on. We do not follow redirects or short links, and pages of Google, of marketplaces and of some large retailers do not work. From that address, cut everything after `?` except `variant=`: a field we do not know is refused, because it could choose another size or color. We use only the product’s own address, so the network’s tracking does not reach the store, and it earns no commission on an order through us.',
@@ -112,8 +113,12 @@ export const ORDER_STATES: { name: string; meaning: string }[] = [
 export const ORDER_NOTES: string[] = [
   'Money is in `totals`, in minor units: `our_price_minor`, `quoted_total_minor`, `shipping_minor`, `tax_minor`, `final_total_minor` and `currency`. When `totals.ceiling_source` is there, `quoted_total_minor` is the most the buyer can pay, not the price. `final_total_minor` is what the store charged. A value is missing or empty until it is known. Shipping can cost more than the item.',
   'There is no cancel call for these purchases. One that the buyer does not approve ends by itself, and nothing is charged.',
+  'If the card cannot be added, the order can end as `failed`, and nothing is charged. Start a new purchase, with a new key, only if the buyer asks. With a Mastercard, the buyer confirms with the passkey, not with a password.',
   'If the card is declined at the approval, let the buyer wait a few minutes before approving again: the card network can refuse an identical approval within about a minute. Keep the same order, and do not start a second one beside it.',
   'Returns and refunds are handled by the store. On a placed order, `after_sales` says so and gives `store_domain` when we know it.',
+  'When we have it, `after_sales.contact` says how to reach that store. It holds `email`, `page_url` (the store’s contact page) or both, as the store publishes them, with `source` and `checked_at`. Example: `{"email": "help@shop.example", "page_url": "https://shop.example/pages/contact", "source": "store_page", "checked_at": "2026-12-26T09:04:00Z"}`.',
+  'Show the contact when the buyer asks about a return, a refund or a problem with the order. The buyer writes to the store and gives the order number from the store’s confirmation email. With only `page_url`, give the buyer the link, or prefill the form there for them.',
+  '`contact` can be missing: some stores publish none, and for a store that is new to us it can appear a little after the order. A store can also change it, so call `get_order` again when the buyer needs it. If it is still missing, send the buyer to the store’s confirmation email. The sandbox does not return `contact`.',
 ];
 
 export const ERROR_SHAPE =
