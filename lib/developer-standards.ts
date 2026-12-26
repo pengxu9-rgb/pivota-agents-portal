@@ -19,9 +19,9 @@ export const developerStandards: DeveloperStandardDefinition[] = [
     kind: 'channel_standard',
     status: 'live',
     audience: 'external_partners',
-    availability: 'Self-serve with your portal API key',
+    availability: 'Catalog access with your portal API key',
     summary:
-      'Pivota runs a hosted UCP seller door. Any UCP-speaking agent or platform can discover it from /.well-known/ucp, search and read the catalog with the key from this portal, and run checkout once a buyer is identified.',
+      'Discover the UCP profile at /.well-known/ucp. Checkout requires a verified buyer and a supported merchant. Agentic checkout is a limited pilot.',
     purpose:
       'Use UCP when your agent already speaks the spec or you want spec-shaped catalog and checkout responses that work the same across every UCP merchant you connect to.',
     relationToApi:

@@ -1,7 +1,7 @@
 // The portal's authenticated REST client must never send a login token to the sandbox.
 const origin = 'https://sandbox.mcp.pivota.cc';
-const endpoint = origin + '/mcp';
-const examplesEndpoint = origin + '/sandbox/checkout-examples';
+export const SANDBOX_MCP_RESOURCE = origin + '/mcp';
+export const SANDBOX_EXAMPLES_URL = origin + '/sandbox/checkout-examples';
 export const SANDBOX_SEARCH_QUERY = 'niacinamide serum';
 const body = JSON.stringify({
   jsonrpc: '2.0',
@@ -11,12 +11,12 @@ const body = JSON.stringify({
 });
 
 // A static example is safe to copy even when the one-time key has been dismissed.
-export const SANDBOX_SEARCH_CURL = `curl -sS ${endpoint} \\
+export const SANDBOX_SEARCH_CURL = `curl -sS ${SANDBOX_MCP_RESOURCE} \\
   -H "Content-Type: application/json" \\
   -H "X-Agent-API-Key: $SANDBOX_AGENT_KEY" \\
   --data '${body}'`;
 
-export const SANDBOX_ITEM_CURL = `curl -fsS ${examplesEndpoint} \\
+export const SANDBOX_ITEM_CURL = `curl -fsS ${SANDBOX_EXAMPLES_URL} \\
   -H "X-Agent-API-Key: $SANDBOX_AGENT_KEY"`;
 
 export function isSandboxKey(value: string): boolean {
@@ -30,7 +30,7 @@ async function readSandbox(
 ) {
   if (!isSandboxKey(key)) throw new Error('Enter a complete sandbox key starting with ak_test_.');
   const search = mode === 'search';
-  const url = search ? endpoint : examplesEndpoint;
+  const url = search ? SANDBOX_MCP_RESOURCE : SANDBOX_EXAMPLES_URL;
   for (let attempt = 0; ; attempt++) {
     const timeout = AbortSignal.timeout(45_000);
     const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;

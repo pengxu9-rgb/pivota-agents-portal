@@ -1,6 +1,6 @@
 import { DOOR_EXAMPLES, FIRST_CALL, NATIVE_MCP_RESOURCE, OAUTH_METADATA_URL, UCP_RESOURCE, agentDoors } from '@/lib/agent-doors';
-import { purchaseGuide, starter } from '@/lib/developer-journey';
-import { GO_LIVE_ENABLED } from '@/lib/features';
+import { PORTAL_ORIGIN, purchaseGuide, starter } from '@/lib/developer-journey';
+import { GO_LIVE_ENABLED, SANDBOX_ENABLED } from '@/lib/features';
 import {
   CATALOG_PURCHASE, ERROR_SHAPE, FIELD_FORMATS, GO_LIVE_STEPS, OPEN_LINK_RULES, ORDER_NOTES, ORDER_STATES, PRODUCT_URL_RULES, PURCHASE_ERRORS,
   PURCHASE_EXAMPLES, PURCHASE_INTRO, PURCHASE_STEPS, REFUSAL_CAUSES, SANDBOX_PURCHASE, TOKEN_EXAMPLE, TOKEN_RULES,
@@ -13,7 +13,7 @@ import { EMPTY_REASONS, PRODUCT_FIELDS, SEARCH_ANSWER_FIELDS, SEARCH_ANSWER_NOTE
  * one tab at a time, so an agent that fetches it reads almost nothing. Built from the same data as the page. Public:
  * no keys, no account data, no test card numbers, and never the name of a payment partner.
  */
-export const PORTAL_ORIGIN = 'https://developer.pivota.cc';
+export { PORTAL_ORIGIN };
 
 const list = (items: string[]) => items.map((item) => `- ${item}`);
 const terms = (rows: { name: string; meaning: string }[]) => rows.map((row) => `- \`${row.name}\`: ${row.meaning}`);
@@ -37,8 +37,10 @@ export function buildLlmsText(): string {
     '',
     '> How to connect an agent to Pivota: search products, compare offers, and place orders the buyer approves. This file has the MCP integration docs in plain text. No sign-in is needed to read it.',
     '',
+    `- [Try catalog search without a key](${PORTAL_ORIGIN}/agents.md)`,
+    `- [Simulate checkout with a verified test item](${purchaseGuide})`,
     `- Sign up for a production key: ${PORTAL_ORIGIN}/signup`,
-    `- Sandbox key and test tools (sign-in needed): ${PORTAL_ORIGIN}/sandbox`,
+    ...(SANDBOX_ENABLED ? [`- Sandbox key and test tools (sign-in needed): ${PORTAL_ORIGIN}/sandbox`] : []),
     `- Full docs, including REST and webhooks (sign-in needed): ${PORTAL_ORIGIN}/docs`,
     '- About Pivota and its public guides: https://pivota.cc/llms.txt',
     '',
@@ -51,7 +53,7 @@ export function buildLlmsText(): string {
     '- The store that sold the order handles returns and refunds. Pivota cannot request them. Once an order is placed, `get_order` says who to contact in `after_sales`, and names the store when it is known.',
     '- Allow at least 45 seconds for a search.',
     '',
-    '## First call',
+    '## First call with a production key',
     '',
     'Search on the native MCP door. It needs only your key.',
     '',
@@ -82,13 +84,13 @@ export function buildLlmsText(): string {
     '',
     '## Buyer identity',
     '',
-    'Search, product and offer reads need only your key. Checkout and orders also need a verified buyer; without one they answer `USER_AUTH_REQUIRED`. Use one of these:',
+    'Checkout and order calls require a verified buyer and a stable session. A missing buyer can return `USER_AUTH_REQUIRED`. Use your agent key and buyer JWT for AgenPaz and the UCP agentic checkout pilot. The OAuth example applies to storefront checkout where enabled.',
     '',
     `**Your own users.** Register your token issuer once in the portal, under Settings → Buyer identity. Then send your key plus a token you sign, in \`X-Agent-User-JWT\`. The token needs \`iss\` (exactly as registered), \`sub\`, \`aud\` (as registered; the default is ${UCP_RESOURCE}), \`iat\`, \`exp\`, a \`kid\` that is in your JWKS, and a session id in \`sid\` that stays the same for the whole checkout.`,
     '',
     code(DOOR_EXAMPLES.federatedCall),
     '',
-    `**Pivota sign-in (OAuth with PKCE).** Register your agent once, send each buyer to sign in, then call with their bearer token. Do not also send your API key. Server metadata: ${OAUTH_METADATA_URL}`,
+    `**Pivota sign-in (OAuth with PKCE for supported storefront checkouts).** Register your agent once, send each buyer to sign in, then call with their bearer token. Do not also send your API key. Server metadata: ${OAUTH_METADATA_URL}`,
     '',
     code(DOOR_EXAMPLES.oauthRegister),
     '',

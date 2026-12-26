@@ -4,7 +4,7 @@ import type { ComponentType, ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import Navigation from '@/components/Navigation';
 
-const AUTHLESS_ROUTES = new Set(['/', '/login', '/signup', '/forgot-password', '/reset-password', '/onboarding']);
+const AUTHLESS_ROUTES = new Set(['/', '/agents', '/login', '/signup', '/forgot-password', '/reset-password', '/onboarding']);
 
 // Portal v2 shell, behind a build-time flag. The literal env comparison lets webpack drop
 // the require (and the v2 CSS and fonts it pulls in) from flag-off builds entirely.

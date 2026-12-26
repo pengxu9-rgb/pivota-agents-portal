@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { ArrowRight, Command, KeyRound, Loader2, ScrollText, Webhook } from 'lucide-react';
+import AgentGuideLink from '@/components/portal/AgentGuideLink';
 import PasswordInput from '@/components/portal/PasswordInput';
 import { agentApi } from '@/lib/api-client';
 import { PORTAL_V2_ENABLED, SANDBOX_ENABLED } from '@/lib/features';
@@ -54,7 +55,7 @@ const consoleHighlights = PORTAL_V2_ENABLED ? v2Highlights : legacyHighlights;
 export default function AgentLoginPage() {
   if (!SANDBOX_ENABLED) return <LoginForm setupSandbox={false} />;
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<AgentGuideLink />}>
       <LoginWithDestination />
     </Suspense>
   );
@@ -166,6 +167,8 @@ function LoginForm({ setupSandbox, next, signup = '/signup' }: { setupSandbox: b
                     : 'Use your developer account to manage keys, review usage, and monitor production integrations.'}
               </p>
             </div>
+
+            <AgentGuideLink />
 
             {expired && !error ? (
               <div role="status" className="mt-6 rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-3 text-sm text-[var(--portal-fg)]">

@@ -25,6 +25,7 @@ export type AgentDoor = {
 
 const KEY_PLACEHOLDER = 'ak_live_YOUR_KEY';
 
+export const PUBLIC_MCP_RESOURCE = `${API_CONFIG.PUBLIC_READ_MCP_BASE_URL}/mcp`;
 export const UCP_RESOURCE = `${API_CONFIG.COMMERCE_MCP_BASE_URL}/ucp/mcp`;
 export const NATIVE_MCP_RESOURCE = `${API_CONFIG.COMMERCE_MCP_BASE_URL}/mcp`;
 
@@ -76,13 +77,17 @@ export const NATIVE_MCP_TOOLS = [
 
 export const PUBLIC_READ_TOOLS = ['search_catalog', 'get_product', 'get_intel', 'get_alternatives'];
 
+// Keep protocol docs, /llms.txt and the public guide aligned on which credential a route accepts.
+export const UCP_AUTH = 'Use X-Agent-API-Key for UCP catalog reads. Storefront checkout needs a verified buyer and a stable session. Send the key with X-Agent-User-JWT from your registered issuer, or use an authorized Pivota OAuth bearer token alone where supported. The agentic_checkout pilot requires an eligible agent key plus X-Agent-User-JWT, a supported store and market. OAuth alone cannot start that pilot.';
+export const NATIVE_AUTH = 'Use X-Agent-API-Key for catalog reads. For AgenPaz purchases and order status, send the key with X-Agent-User-JWT from your registered issuer.';
+
 export const agentDoors: AgentDoor[] = [
   {
     id: 'ucp',
     label: 'UCP door',
     endpoint: UCP_RESOURCE,
     transport: 'MCP over HTTPS (JSON-RPC), UCP 2026-04-08 tool names and argument shapes',
-    auth: 'X-Agent-API-Key: ak_live_… — plus a verified end user for checkout: your own X-Agent-User-JWT, or a Pivota OAuth bearer token (see Buyer identity)',
+    auth: UCP_AUTH,
     bestFor: 'Agents and platforms that speak the Universal Commerce Protocol. Discovery and checkout are both on this one endpoint: spec-shaped catalog search, product lookup, the decision layer, checkout and fulfillment.',
     tools: UCP_TOOLS,
     discovery: [
@@ -95,7 +100,7 @@ export const agentDoors: AgentDoor[] = [
     label: 'Native MCP door',
     endpoint: NATIVE_MCP_RESOURCE,
     transport: 'MCP over HTTPS (JSON-RPC), Pivota-native tool names',
-    auth: 'X-Agent-API-Key: ak_live_… — plus a verified end user for checkout: your own X-Agent-User-JWT, or a Pivota OAuth bearer token',
+    auth: NATIVE_AUTH,
     bestFor:
       'Agents that want the full surface: search and product reads, recommendations for a need described in words, the decision layer (alternatives, cross-merchant offers, reviewed intel), payment links and orders. Everything under checkout and orders needs a verified end user; catalog and insights reads run on the key alone.',
     tools: NATIVE_MCP_TOOLS,
@@ -104,7 +109,7 @@ export const agentDoors: AgentDoor[] = [
   {
     id: 'public_read',
     label: 'Public read door',
-    endpoint: `${API_CONFIG.PUBLIC_READ_MCP_BASE_URL}/mcp`,
+    endpoint: PUBLIC_MCP_RESOURCE,
     transport: 'MCP over HTTPS (JSON-RPC), no credentials',
     auth: 'None. Anonymous, read-only, rate-limited.',
     bestFor: 'Trying the catalog before you have a key, or read-only assistants that never transact.',
