@@ -1,6 +1,6 @@
 import { NATIVE_MCP_RESOURCE, PUBLIC_MCP_RESOURCE, PUBLIC_READ_TOOLS, UCP_AUTH } from '@/lib/agent-doors';
 import { API_CONFIG } from '@/lib/config';
-import { activationGuide, merchGuide, PORTAL_ORIGIN, purchaseGuide } from '@/lib/developer-journey';
+import { activationGuide, merchGuide, PORTAL_ORIGIN, purchaseGuide, referralDemo } from '@/lib/developer-journey';
 import { GO_LIVE_ENABLED, SANDBOX_ENABLED } from '@/lib/features';
 import { PURCHASE_MARKETS } from '@/lib/purchase-guide';
 import { SANDBOX_MCP_RESOURCE, SANDBOX_EXAMPLES_URL } from '@/lib/sandbox-search';
@@ -21,6 +21,37 @@ const link = (label: string, href: string) => ({ label, href });
 export type Line = (string | ReturnType<typeof link>)[];
 type Block = Line | { command: string } | { steps: Line[] } | { endpoints: { task: string; url: string; access: Line }[] };
 type Section = { id: string; label: string; title: string; body: Block[] };
+
+// Also rendered into /llms.txt. These decisions use the fictional offers from the
+// public MerchPaz simulator, never a product ID, quote or eligibility promise.
+const examples: Section[] = [
+  {
+    id: 'product-link', label: 'Use a product URL', title: 'How can my app turn a product URL into a buyer-approved order?',
+    body: [
+      ['Keep your catalog and skip search. For eligible live orders, call AgenPaz on native MCP with your production key and a verified buyer token in `X-Agent-User-JWT`. Here’s a ', link('product-link example', 'https://pivota.cc/developers/first-call#product-link'), ' with a fictional shoe.'],
+      { steps: [
+        ['The buyer wants one Retro Runner in Orange / Cream, US 9. For `https://stride.example/products/retro-runner?variant=901`, call `prepare_purchase` with that URL, `merchant_domain` of `stride.example`, `variant_id` of `"901"`, quantity 1 and `market_country` of `US`. Verify the returned variant and price. If the item is ineligible, offer the store’s page before starting a purchase.'],
+        ['Suppose `selection` confirms USD 22.00. Confirm the item, price and delivery address with the buyer. After consent, call `start_purchase` with the same `variant_id` and `quantity`, `expected_unit_price_minor` of `2200` and `expected_currency` of `USD`. Use `selection.merchant_domain` and the returned `product_url` if present, otherwise the original URL. Include `consent_version`, `customer_email`, `shipping_address` and a new `idempotency_key`. Omit `market_country` and `payment_preference`.'],
+        ['Save the `order_id`. Give only the buyer the latest private approval link unchanged. Poll `get_order` and report success only on `completed`. While the order is open, never send the buyer to a second checkout.'],
+      ] },
+    ],
+  },
+  {
+    id: 'offers', label: 'Compare offers', title: 'How do I compare sellers for the same item?',
+    body: [
+      ['Use an authorized sandbox or production key. Check `tools/list` for `get_offers`, then search on that endpoint and ', link('compare offers', merchGuide + '#api'), ' with the returned `product_id` and market. If the tool is missing, ', link('ask about access', 'https://pivota.cc/#contact'), ' without sharing your key.'],
+      ['In the fictional Retro Runner example, both stores have Orange / Cream in US 9. Stride Supply offers USD 22 with delivery in four days. City Sport offers USD 26 in two days. The first saves USD 4 before shipping and tax. The second suits a buyer who needs the shoes in three days.'],
+      ['Recheck the variant, stock and price with `get_product` for the chosen seller. If size 9 sells out at one store, only one offer matches. Use `get_alternatives` for a different shoe, such as the fictional Sprint Lite at USD 19.'],
+    ],
+  },
+  {
+    id: 'commissions', label: 'Referral credit', title: 'Can a shopping assistant earn a referral commission?',
+    body: [
+      ['Yes, for qualifying sales under an active ', link('early access cost-per-sale agreement', merchGuide + '#cps'), '. Use your production key and pass the returned `affiliate_url` unchanged. A click alone earns nothing.'],
+      ['In the ', link('referral simulator', referralDemo), ', a qualifying sale at Stride Supply gets pending credit. A return reverses it. City Sport has no program in this example, but still wins on speed. Rank offers for the buyer. Sandbox orders earn no commission. Never follow a live referral link in a sandbox test.'],
+    ],
+  },
+];
 
 export const sections: Section[] = [
   {
@@ -45,12 +76,7 @@ export const sections: Section[] = [
       ['Keep keys server-side. Send the matching key in `X-Agent-API-Key` to the sandbox or native production endpoint. On both, check for errors and parse the JSON in `result.content[0].text` for search. On sandbox tool calls, stop unless `result._meta.sandbox === true`.'],
     ],
   },
-  {
-    id: 'offers', label: 'Compare offers', title: 'How do I compare sellers for the same item?',
-    body: [
-      ['Call `tools/list` with your sandbox or production key. If `get_offers` appears, search on that endpoint and ', link('compare offers', merchGuide + '#api'), ' using the returned `product_id` and market. Match the exact variant. If the tool is missing, ', link('ask Pivota about access', 'https://pivota.cc/#contact'), ' with the endpoint and use case. Keep your key private.'],
-    ],
-  },
+  ...examples,
   {
     id: 'sandbox', label: 'Test checkout', title: 'How do I test checkout?',
     body: [
@@ -69,7 +95,7 @@ export const sections: Section[] = [
       GO_LIVE_ENABLED
         ? ['Complete a simulated order, register your production buyer issuer and set up a production key. The account owner accepts the partner terms. Sign in to check ', link('go-live status', PORTAL_ORIGIN + '/go-live'), '.']
         : ['Live checkout is by invitation for approved agents and stores. ', link('Contact Pivota', 'https://pivota.cc/#contact'), ' to discuss access.'],
-      ['For a ', link('store product link', 'https://pivota.cc/developers/first-call#product-link'), ', call `prepare_purchase` with verified buyer identity to check eligibility and the selected variant. ', link('Live availability', activationGuide), ' depends on market, store and item.'],
+      [link('Live availability', activationGuide), ' depends on market, store and item.'],
       [PURCHASE_MARKETS],
     ],
   },
@@ -99,10 +125,18 @@ function renderBlock(block: Block): string {
   ].join('\n');
 }
 
+function renderSection(section: Section) {
+  return ['## ' + section.title, ...section.body.map(renderBlock)];
+}
+
+export function buildIntegrationExamples() {
+  return examples.flatMap(renderSection).join('\n\n');
+}
+
 export function buildAgentGuide() {
   return [
     '# ' + GUIDE_TITLE, '> ' + GUIDE_INTRO,
-    ...sections.flatMap(section => ['## ' + section.title, ...section.body.map(renderBlock)]),
+    ...sections.flatMap(renderSection),
     'Last reviewed ' + GUIDE_REVIEWED,
   ].join('\n\n') + '\n';
 }

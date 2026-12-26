@@ -1,3 +1,4 @@
+import { buildIntegrationExamples } from '@/lib/agent-guide';
 import { DOOR_EXAMPLES, FIRST_CALL, NATIVE_MCP_RESOURCE, OAUTH_METADATA_URL, UCP_RESOURCE, agentDoors } from '@/lib/agent-doors';
 import { PORTAL_ORIGIN, purchaseGuide, starter } from '@/lib/developer-journey';
 import { GO_LIVE_ENABLED, SANDBOX_ENABLED } from '@/lib/features';
@@ -76,6 +77,8 @@ export function buildLlmsText(): string {
     ...EMPTY_REASONS.map((row) => `| \`${row.name}\` | ${row.meaning} | ${row.action} |`),
     '',
     ...SEARCH_ANSWER_NOTES.flatMap((note) => [`### ${note.title}`, '', note.text, '']),
+    buildIntegrationExamples(),
+    '',
     '## Endpoints',
     '',
     'Pick one MCP door and do the whole journey there. Checkout ids from one door do not work on another, or on REST.',
