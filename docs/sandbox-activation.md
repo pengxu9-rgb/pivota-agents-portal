@@ -1,0 +1,46 @@
+# Measure developer activation in seven days
+
+Use `scripts/sandbox-activation.mjs` from a trusted reporting workstation. It produces one aggregate JSON object for the marketing discovery report and runs outside Next.js. No browser instrumentation is required. A partner can search from the portal, a terminal or another MCP client.
+
+## Run a mature cohort
+
+Use Node 22+, `psql` and `gcloud`. Configure two separate read-only libpq service profiles outside the checkout. Grant access to the selected columns below and to Cloud Logging for the production and sandbox gateway services. Keep credentials and QA exclusions in the private operator environment. No live data belongs in a PR or a client bundle.
+
+1. Choose a UTC signup interval, inclusive start and exclusive end. Wait seven full days past the end and allow for log ingestion.
+2. Verify the gateway log views cover both intervals, including the extra week for sandbox. Check retention, exclusions, sampling, identity fields, ledger and link history. Set `COVERAGE_START` and `COVERAGE_END` to the verified common UTC coverage, with an exclusive end. These are operator assertions. A partial log gap can look like a week with no activity.
+3. Set `QA_USER_IDS` to the comma-separated production user IDs reserved for staff, QA and automation. Explicitly set it to `none` only for a cohort with no such accounts. Use dedicated test accounts. Calls made manually under a partner’s real credentials cannot be distinguished.
+4. Run the command with the dates below replaced by the cohort you verified. The default gateway projects are `pivota-prod` and `pivota-sandbox`. If the sandbox project has a suffix, set `SANDBOX_PROJECT` to its deployed ID.
+
+```sh
+export PROD_PGSERVICE=portal_reporting SANDBOX_PGSERVICE=sandbox_reporting
+export COVERAGE_START=2026-12-01 COVERAGE_END=2026-12-15
+# QA_USER_IDS must already be set in the reporting environment.
+node scripts/sandbox-activation.mjs 2026-12-01 2026-12-08
+```
+
+The command queries PostgreSQL in read-only transactions and uses `gcloud logging read` with explicit time windows and no row limit. It holds source data only in memory. Forward stdout only on success. This example output uses synthetic data.
+
+```json
+{"start":"2026-12-01","end":"2026-12-08","newAccounts":8,"searched":5,"activated":2,"anonymousSearches":42}
+```
+
+The activation rate here is 2 of 8, or 25%. A week with no new accounts has no activation rate. A failed read, empty log stream, invalid coverage, switched database profile, timeout or buffer overflow exits nonzero. Investigate before reporting. A missing report stays unavailable. Never replace it with zeros.
+
+## What each count means
+
+- **newAccounts** counts production `users` with role `agent` created during the week who own an `agents` row. The ownership check stays in PostgreSQL. A left join on `sandbox_agent_links.user_id` keeps developers who never set up a sandbox. A developer with multiple apps counts once. The denominator reflects retained accounts and current roles.
+- **searched** counts accounts with at least one authenticated sandbox `search_catalog` response with a product in the primary list or separate Shopify list. Match the gateway’s resolved `caller_agent_id` to the sandbox agent while linked. Require HTTP 200, an OK tool outcome and no upstream failure. Exclude first-party calls, loopback requests and marked synthetic traffic. Empty responses and offline previews do not qualify.
+- **activated** counts those accounts with a strictly later completed order on that same linked sandbox agent, before unlinking or 168 hours after signup, whichever comes first. Match `reap_agentic_purchases.state = 'completed'` and `state_entered_at` to `sandbox_agent_owners`. Only sandbox provisioning writes the latter. Removed owners or deleted history can undercount activity.
+- **anonymousSearches** counts successful public MCP search calls in the signup week, without a user join. This is request volume, including any unmarked automated requests. It cannot identify unique developers, referrals or partner accounts.
+
+Backend sources include [registration](https://github.com/pengxu9-rgb/pivota-backend/blob/main/routes/agent_account.py), [link history](https://github.com/pengxu9-rgb/pivota-backend/blob/main/db/migrations/313_sandbox_agent_links.sql), [sandbox ownership](https://github.com/pengxu9-rgb/pivota-backend/blob/main/db/migrations/312_sandbox_provision_tables.sql) and [purchase readiness](https://github.com/pengxu9-rgb/pivota-backend/blob/main/db/sandbox_provision_store.py). The [gateway outcome log](https://github.com/pengxu9-rgb/PIVOTA-Agent/blob/main/docs/runbooks/mcp_tool_outcome_monitoring.md) records one completion line per tool call. The report uses the native and UCP sandbox paths and the separate production public path.
+
+## Repeat the checks locally
+
+The `sandbox*.test.mjs` CI suite checks the aggregate, query scope, command arguments, missing data and error handling with synthetic records. To execute the SQL itself against an in-memory PostgreSQL fixture, use an isolated package directory. No database profiles, gateway credentials or live records are needed.
+
+```sh
+scratch=$(mktemp -d)
+npm install --prefix "$scratch" --no-save --ignore-scripts --no-audit --no-fund @electric-sql/pglite@0.3.14
+NODE_PATH="$scratch/node_modules" VERIFY_ACTIVATION_SQL=true node --test tests/sandbox-activation.test.mjs
+```

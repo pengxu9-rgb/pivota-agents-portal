@@ -204,3 +204,26 @@ test('sandbox and live prerequisites, order confirmation and route-specific buye
   assert.match(UCP_AUTH, /agentic_checkout pilot requires.*agent key plus X-Agent-User-JWT/);
   for (const source of [md, text]) assert.ok(source.includes(UCP_AUTH));
 });
+
+test('public guide and reference share the checkout, seller and referral decisions', () => {
+  const md = guide.buildAgentGuide();
+  const examples = guide.buildIntegrationExamples();
+  for (const source of [md, text]) {
+    assert.equal(source.split(examples).length, 2);
+    for (const href of ['first-call#product-link', 'merchpaz#api', 'merchpaz#cps', 'merchpaz#attribution']) {
+      assert.ok(source.includes('(https://pivota.cc/developers/' + href + ')'), href);
+    }
+  }
+  const [checkout, offers, referrals] = examples.split('## ').slice(1);
+  assert.match(checkout, /production key.*X-Agent-User-JWT/);
+  assert.match(checkout, /prepare_purchase.*ineligible.*before starting/);
+  assert.match(checkout, /After consent.*start_purchase.*expected_unit_price_minor.*2200.*expected_currency.*USD/);
+  assert.match(checkout, /only the buyer.*get_order.*only on `completed`.*never.*second checkout/);
+  assert.match(offers, /authorized.*tools\/list.*get_offers.*product_id.*market/);
+  assert.match(offers, /fictional.*US 9.*USD 22.*USD 26/);
+  assert.match(offers, /stock.*get_product.*only one offer.*get_alternatives.*different shoe/);
+  assert.match(referrals, /qualifying sales.*early access.*affiliate_url.*unchanged/);
+  assert.match(referrals, /pending credit.*return reverses.*Sandbox orders earn no commission/);
+  assert.equal(new Set(guide.sections.map(section => section.id)).size, guide.sections.length);
+  for (const section of guide.sections) assert.ok(md.includes('## ' + section.title));
+});
