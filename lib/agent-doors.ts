@@ -78,7 +78,7 @@ export const NATIVE_MCP_TOOLS = [
 export const PUBLIC_READ_TOOLS = ['search_catalog', 'get_product', 'get_intel', 'get_alternatives'];
 
 // Keep protocol docs, /llms.txt and the public guide aligned on which credential a route accepts.
-export const UCP_AUTH = 'Use X-Agent-API-Key for UCP catalog reads. Storefront checkout needs a verified buyer and a stable session. Send the key with X-Agent-User-JWT from your registered issuer, or use an authorized Pivota OAuth bearer token alone where supported. The agentic_checkout pilot requires an eligible agent key plus X-Agent-User-JWT, a supported store and market. OAuth alone cannot start that pilot.';
+export const UCP_AUTH = 'Use X-Agent-API-Key for UCP catalog reads. Storefront checkout needs a verified buyer and a stable session. Send the key with X-Agent-User-JWT from your registered issuer, or use an authorized Pivota OAuth bearer token alone where supported. Sign a stable sid in your own JWT. If an OAuth token lacks a session claim, send the same Mcp-Session-Id header throughout that checkout. The agentic_checkout pilot requires an eligible agent key plus X-Agent-User-JWT, a supported store and market. OAuth alone cannot start that pilot.';
 export const NATIVE_AUTH = 'Use X-Agent-API-Key for catalog reads. For AgenPaz purchases and order status, send the key with X-Agent-User-JWT from your registered issuer.';
 
 export const agentDoors: AgentDoor[] = [
@@ -128,6 +128,18 @@ export const agentDoors: AgentDoor[] = [
 
 const jsonRpc = (id: number, method: string, params?: unknown) =>
   JSON.stringify(params === undefined ? { jsonrpc: '2.0', id, method } : { jsonrpc: '2.0', id, method, params }, null, 2);
+
+// The storefront request is identical for both buyer identity methods.
+const storefrontCheckout = {
+  name: 'create_checkout',
+  arguments: {
+    meta: { 'idempotency-key': 'YOUR_UNIQUE_KEY' },
+    checkout: {
+      context: { address_country: 'US' },
+      line_items: [{ item: { id: 'sig_PRODUCT_ID' }, quantity: 1 }],
+    },
+  },
+};
 
 export const DOOR_EXAMPLES = {
   ucpToolsList: `curl -sS ${UCP_RESOURCE} \\
@@ -190,25 +202,13 @@ export const DOOR_EXAMPLES = {
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer ACCESS_TOKEN_FOR_THIS_USER" \\
   -H "Mcp-Session-Id: YOUR_STABLE_SESSION_ID" \\
-  --data '${jsonRpc(5, 'tools/call', {
-    name: 'create_checkout',
-    arguments: {
-      meta: { 'idempotency-key': 'YOUR_UNIQUE_KEY' },
-      checkout: { line_items: [{ item: { id: 'sig_PRODUCT_ID' }, quantity: 1 }] },
-    },
-  })}'`,
+  --data '${jsonRpc(5, 'tools/call', storefrontCheckout)}'`,
 
   federatedCall: `curl -sS ${UCP_RESOURCE} \\
   -H "Content-Type: application/json" \\
   -H "X-Agent-API-Key: ${KEY_PLACEHOLDER}" \\
   -H "X-Agent-User-JWT: USER_TOKEN_SIGNED_BY_YOUR_ISSUER" \\
-  --data '${jsonRpc(6, 'tools/call', {
-    name: 'create_checkout',
-    arguments: {
-      meta: { 'idempotency-key': 'YOUR_UNIQUE_KEY' },
-      checkout: { line_items: [{ item: { id: 'sig_PRODUCT_ID' }, quantity: 1 }] },
-    },
-  })}'`,
+  --data '${jsonRpc(6, 'tools/call', storefrontCheckout)}'`,
 
   localStdio: `{
   "mcpServers": {

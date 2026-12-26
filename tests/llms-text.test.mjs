@@ -10,7 +10,7 @@ const hooks = registerHooks({
   },
 });
 const { buildLlmsText } = await import('../lib/llms-text.ts');
-const { agentDoors, FIRST_CALL, PUBLIC_MCP_RESOURCE, PUBLIC_READ_TOOLS, UCP_AUTH } = await import('../lib/agent-doors.ts');
+const { agentDoors, FIRST_CALL, PUBLIC_MCP_RESOURCE, PUBLIC_READ_TOOLS, UCP_AUTH, UCP_RESOURCE } = await import('../lib/agent-doors.ts');
 const { EMPTY_REASONS, SEARCH_ANSWER_FIELDS, SEARCH_ANSWER_NOTES } = await import('../lib/search-answer.ts');
 const g = await import('../lib/purchase-guide.ts');
 const guide = await import('../lib/agent-guide.ts');
@@ -48,6 +48,34 @@ test('the text is well formed: code marks and fences are closed, nothing is unde
 test('it is safe to publish: no real key or card number', () => {
   assert.doesNotMatch(text, /ak_(live|test)_[0-9a-f]{8,}/);
   assert.doesNotMatch(text, /\b(?:\d[ -]?){15,16}\b/);
+});
+
+test('the public UCP storefront examples keep bearer and signed buyer sessions separate', () => {
+  const identity = text.split('## Buyer identity')[1].split('## Buy with AgenPaz')[0];
+  const [own, oauth] = identity.split('**Pivota sign-in');
+  assert.match(own, /ignores the `Mcp-Session-Id` header.*same signed `sid`/);
+  assert.match(oauth, /no session claim.*`Mcp-Session-Id`.*Reuse it on create, update, get and complete.*USER_AUTH_REQUIRED/);
+  assert.match(identity, /checkout\.context\.address_country.*requires_escalation.*continue_url/);
+  assert.match(guide.buildAgentGuide(), /stable sid.*OAuth token lacks a session claim.*same Mcp-Session-Id/);
+
+  // Check the copyable commands in the rendered reference, including the absence of mixed credentials.
+  for (const [section, headers] of [
+    [own, ['X-Agent-API-Key: ak_live_YOUR_KEY', 'X-Agent-User-JWT: USER_TOKEN_SIGNED_BY_YOUR_ISSUER']],
+    [oauth, ['Authorization: Bearer ACCESS_TOKEN_FOR_THIS_USER', 'Mcp-Session-Id: YOUR_STABLE_SESSION_ID']],
+  ]) {
+    const commands = [...section.matchAll(/```bash\n([\s\S]*?)\n```/g)]
+      .map(match => match[1]).filter(command => command.startsWith('curl -sS ' + UCP_RESOURCE + ' '));
+    assert.equal(commands.length, 1);
+    const [command] = commands;
+    assert.deepEqual([...command.matchAll(/-H "([^"]+)"/g)].map(match => match[1]), ['Content-Type: application/json', ...headers]);
+    const request = JSON.parse(command.split("--data '")[1].slice(0, -1));
+    assert.equal(request.method, 'tools/call');
+    assert.equal(request.params.name, 'create_checkout');
+    const { checkout, meta } = request.params.arguments;
+    assert.equal(meta['idempotency-key'], 'YOUR_UNIQUE_KEY');
+    assert.equal(checkout.context.address_country, 'US');
+    assert.deepEqual(checkout.line_items, [{ item: { id: 'sig_PRODUCT_ID' }, quantity: 1 }]);
+  }
 });
 
 test('an agent can build the whole purchase from the text alone', () => {
