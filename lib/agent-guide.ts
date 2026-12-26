@@ -31,7 +31,7 @@ const examples: Section[] = [
       ['Keep your catalog and skip search. For eligible live orders, call AgenPaz on native MCP with your production key and a verified buyer token in `X-Agent-User-JWT`. Here’s a ', link('product-link example', 'https://pivota.cc/developers/first-call#product-link'), ' with a fictional shoe.'],
       { steps: [
         ['The buyer wants one Retro Runner in Orange / Cream, US 9. For `https://stride.example/products/retro-runner?variant=901`, call `prepare_purchase` with that URL, `merchant_domain` of `stride.example`, `variant_id` of `"901"`, quantity 1 and `market_country` of `US`. Verify the returned variant and price. If the item is ineligible, offer the store’s page before starting a purchase.'],
-        ['Suppose `selection` confirms USD 22.00. Show the buyer the item price and delivery details. After consent, call `start_purchase` with the same selection, `expected_unit_price_minor` of `2200`, `expected_currency` of `USD` and a new idempotency key.'],
+        ['Suppose `selection` confirms USD 22.00. Confirm the item, price and delivery address with the buyer. After consent, call `start_purchase` with the same `variant_id` and `quantity`, `expected_unit_price_minor` of `2200` and `expected_currency` of `USD`. Use `selection.merchant_domain` and the returned `product_url` if present, otherwise the original URL. Include `consent_version`, `customer_email`, `shipping_address` and a new `idempotency_key`. Omit `market_country` and `payment_preference`.'],
         ['Save the `order_id`. Give only the buyer the latest private approval link unchanged. Poll `get_order` and report success only on `completed`. While the order is open, never send the buyer to a second checkout.'],
       ] },
     ],

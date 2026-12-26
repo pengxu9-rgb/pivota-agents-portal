@@ -58,6 +58,7 @@ test('only successful nonempty partner searches qualify, even for HTTP 200', () 
   for (const extra of [
     { synthetic: true }, { synthetic_classified: true }, { synthetic_listed_invalid: true },
     { tier: 'first_party' }, { tier: 'unauthenticated' }, { caller_loopback: true },
+    { caller_auth_mode: 'mcp_oauth', caller_agent_id: undefined },
     { is_error: true }, { status: 503 }, { outcome: 'tool_error' }, { outcome: 'rpc_error' },
     { result_count: 0 }, { upstream_status: 'failed' },
   ]) {
@@ -96,7 +97,9 @@ test('the operator command uses separate read-only sources, full observation win
     assert.match(call.query, /BEGIN READ ONLY/);
   }
   assert.ok(cohort.args.includes('service=prod'));
-  assert.match(cohort.query, /LEFT JOIN public\.sandbox_agent_links/);
+  assert.match(cohort.query, /LEFT JOIN public\.sandbox_agent_links l ON l\.user_id = u\.id/);
+  assert.match(cohort.query, /u\.role = 'agent'/);
+  assert.doesNotMatch(cohort.query, /email|public\.agents\b/);
   assert.match(cohort.query, /NOT EXISTS \(SELECT 1 FROM public\.sandbox_agent_owners\)/);
   assert.match(cohort.query, /GROUP BY u\.id/);
   assert.match(cohort.query, /42,77/);
@@ -182,13 +185,14 @@ if (process.env.VERIFY_ACTIVATION_SQL === 'true') {
         return Object.values(results.find(r => r.rows.length).rows[0])[0];
       }
       const accounts = await run(sql[0]);
-      assert.equal(accounts.length, 2); // One signup without any link, another with two.
+      // Keep both the unlinked developer and the signup without an app.
+      assert.deepEqual(accounts.map(account => account.links.length).sort(), [0, 0, 2]);
       assert.equal(await run(sql[1]), null);
       await db.exec(`INSERT INTO sandbox_agent_owners VALUES ('${id(1)}')`);
       assert.equal(await run(sql[0]), null);
       const orders = await run(sql[1]);
       assert.equal(orders.length, 1);
-      assert.deepEqual(activation({ ...inputs, accounts, orders }), { ...result, newAccounts: 2 });
+      assert.deepEqual(activation({ ...inputs, accounts, orders }), { ...result, newAccounts: 3 });
     } finally {
       await db.close();
     }

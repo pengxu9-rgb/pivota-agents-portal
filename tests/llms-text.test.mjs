@@ -218,6 +218,9 @@ test('public guide and reference share the checkout, seller and referral decisio
   assert.match(checkout, /production key.*X-Agent-User-JWT/);
   assert.match(checkout, /prepare_purchase.*ineligible.*before starting/);
   assert.match(checkout, /After consent.*start_purchase.*expected_unit_price_minor.*2200.*expected_currency.*USD/);
+  assert.match(checkout, /start_purchase.*variant_id.*quantity.*selection\.merchant_domain.*returned `product_url`/);
+  assert.match(checkout, /consent_version.*customer_email.*shipping_address.*new `idempotency_key`/);
+  assert.match(checkout, /Omit `market_country` and `payment_preference`/);
   assert.match(checkout, /only the buyer.*get_order.*only on `completed`.*never.*second checkout/);
   assert.match(offers, /authorized.*tools\/list.*get_offers.*product_id.*market/);
   assert.match(offers, /fictional.*US 9.*USD 22.*USD 26/);

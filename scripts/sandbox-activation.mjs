@@ -38,7 +38,9 @@ function searches(rows, from, until, anonymous) {
     check(anonymous ? call.door === 'public_mcp' : ['mcp', 'ucp_mcp'].includes(call.door));
     check(typeof call.tier === 'string' && typeof call.outcome === 'string' &&
       typeof call.is_error === 'boolean' && Number.isInteger(call.status));
+    // OAuth authenticates a buyer without a sandbox agent identity.
     if (call.tier !== (anonymous ? 'public' : 'authenticated') ||
+        (!anonymous && call.caller_auth_mode === 'mcp_oauth') ||
         call.synthetic || call.synthetic_classified || call.synthetic_listed_invalid ||
         call.caller_loopback || call.status !== 200 || call.outcome !== 'ok' ||
         call.is_error !== false || call.upstream_status ||
@@ -104,7 +106,6 @@ const accountsSql = `
   FROM public.users u LEFT JOIN public.sandbox_agent_links l ON l.user_id = u.id
   WHERE u.role = 'agent' AND u.created_at >= :'start' AND u.created_at < :'end'
     AND u.id <> ALL (string_to_array(:'qa', ',')::integer[])
-    AND EXISTS (SELECT 1 FROM public.agents a WHERE lower(a.owner_email) = lower(u.email))
   GROUP BY u.id, u.created_at`;
 
 const ordersSql = `
