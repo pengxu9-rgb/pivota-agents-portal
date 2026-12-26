@@ -10,12 +10,16 @@ export default function CodePanel({
   code: string;
   language?: string;
 }) {
-  const [copied, setCopied] = useState(false);
+  const [status, setStatus] = useState<'idle' | 'copied' | 'manual'>('idle');
 
   const handleCopy = async () => {
-    await navigator.clipboard.writeText(code);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1800);
+    try {
+      await navigator.clipboard.writeText(code);
+      setStatus('copied');
+      window.setTimeout(() => setStatus('idle'), 1800);
+    } catch {
+      setStatus('manual');
+    }
   };
 
   return (
@@ -25,15 +29,16 @@ export default function CodePanel({
           {language ?? 'Code'}
         </span>
         <button
+          type="button"
           onClick={handleCopy}
           className="inline-flex items-center gap-2 rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:bg-white/5"
         >
-          {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-          <span>{copied ? 'Copied' : 'Copy'}</span>
+          {status === 'copied' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+          <span aria-live="polite">{status === 'copied' ? 'Copied' : status === 'manual' ? 'Select code to copy' : 'Copy'}</span>
         </button>
       </div>
       <pre className="portal-scrollbar overflow-x-auto px-4 py-4 text-sm leading-6 text-slate-100">
-        <code>{code}</code>
+        <code className={status === 'manual' ? 'select-all' : undefined}>{code}</code>
       </pre>
     </div>
   );

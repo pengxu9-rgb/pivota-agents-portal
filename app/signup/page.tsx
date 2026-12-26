@@ -17,6 +17,7 @@ import {
   User,
 } from 'lucide-react';
 import InlineNotice from '@/components/portal/InlineNotice';
+import AgentGuideLink from '@/components/portal/AgentGuideLink';
 import PasswordInput from '@/components/portal/PasswordInput';
 import { agentApi } from '@/lib/api-client';
 import { SANDBOX_ENABLED } from '@/lib/features';
@@ -304,6 +305,8 @@ function SignupForm({ login }: { login: string }) {
                   : 'Register once, receive your API key (shown a single time), then connect your agent to the hosted UCP or MCP door — or the REST API — and manage keys, usage and webhooks from the portal.'}
               </p>
             </div>
+
+            <AgentGuideLink />
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-5">
               {formError ? <InlineNotice tone="critical">{formError}</InlineNotice> : null}

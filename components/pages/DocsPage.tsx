@@ -22,7 +22,7 @@ import { GO_LIVE_ENABLED, SANDBOX_BROWSER_SEARCH, SANDBOX_ENABLED } from '@/lib/
 import { SANDBOX_SEARCH_CURL } from '@/lib/sandbox-search';
 import { activationRequest, offlinePreview, previewDescription, purchaseGuide, merchGuide, starter, referralDemo } from '@/lib/developer-journey';
 import { developerStandards } from '@/lib/developer-standards';
-import { DOOR_EXAMPLES, FIRST_CALL, OAUTH_METADATA_URL, UCP_RESOURCE, agentDoors } from '@/lib/agent-doors';
+import { DOOR_EXAMPLES, FIRST_CALL, OAUTH_METADATA_URL, UCP_AUTH, UCP_RESOURCE, NATIVE_AUTH, agentDoors } from '@/lib/agent-doors';
 import { logError } from '@/lib/safe-log';
 
 const API_BASE = API_CONFIG.AGENT_API_V1_BASE_URL;
@@ -313,7 +313,7 @@ export default function DocsPage() {
           </div>
         </>}
         <InlineNotice title="Building with a coding agent?">
-          Give it <a href="/llms.txt" className="font-medium underline">https://developer.pivota.cc/llms.txt</a>. It covers connecting, searching, buying and going live in plain text, and needs no sign-in.
+          Start with the <Link href="/agents" className="font-medium underline">public agent guide</Link> to try a search without a key. For the full reference, share <a href="/llms.txt" className="font-medium underline">https://developer.pivota.cc/llms.txt</a>. Neither requires sign-in.
         </InlineNotice>
         <ConsoleTabs
           items={[
@@ -869,7 +869,7 @@ export default function DocsPage() {
             <SurfaceCard className="p-5">
               <SectionHeader
                 title="Buyer identity for checkout"
-                description="Catalog and insights reads run on your key alone. Everything under checkout and orders — create/update/get/complete_checkout on UCP, and get_order, cancel_checkout_session, create_payment_link on the native door — is refused with USER_AUTH_REQUIRED until the call carries a verified end user and a verified checkout session. There are two ways to provide them. If your agent already signs in its own users, send your own user token (next section). Otherwise use Pivota OAuth: your agent registers once, then each user signs in with Pivota and you hold a per-user token."
+                description={`${NATIVE_AUTH} The OAuth example below is for supported UCP storefront checkouts. Use your own buyer tokens for the agentic checkout pilot.`}
               />
               <div className="mt-5 grid gap-4 xl:grid-cols-3">
                 <div className="space-y-3">
@@ -1038,13 +1038,13 @@ export default function DocsPage() {
                   <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4">
                     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Core contract</p>
                     <p className="mt-2 text-sm leading-6 text-[var(--portal-fg-muted)]">
-                      Your API key is the one credential. Agents talk to the hosted UCP or MCP door; key management, webhooks, orders and analytics stay on the REST control plane in this portal.
+                      {NATIVE_AUTH} Use the REST API for key management, webhooks and analytics.
                     </p>
                   </div>
                   <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4">
                     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">UCP</p>
                     <p className="mt-2 text-sm leading-6 text-[var(--portal-fg-muted)]">
-                      Live and self-serve. Discover the door at /.well-known/ucp, authenticate with your key for catalog reads, and use OAuth buyer identity for checkout. See{' '}
+                      {UCP_AUTH} See{' '}
                       <Link href="/docs?tab=mcp" className="font-medium text-[var(--portal-accent)] hover:text-[var(--portal-accent-strong)]">
                         Agent doors
                       </Link>
@@ -1060,7 +1060,7 @@ export default function DocsPage() {
                   <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4">
                     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">When to engage</p>
                     <p className="mt-2 text-sm leading-6 text-[var(--portal-fg-muted)]">
-                      Start on the UCP or MCP door with your key and confirm tools/list, then add OAuth buyer identity when you are ready to check out. ACP and AP2 are introduced only when a partner program or technical review requires them.
+                      Call tools/list with your key to check access. Configure buyer identity for the checkout route you plan to use. ACP and AP2 are introduced only when a partner program or technical review requires them.
                     </p>
                   </div>
                 </div>

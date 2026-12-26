@@ -1,4 +1,5 @@
 // Shared public documentation links. Never add an account, a key or a buyer token.
+export const PORTAL_ORIGIN = 'https://developer.pivota.cc';
 export const merchGuide = 'https://pivota.cc/developers/merchpaz';
 export const referralDemo = merchGuide + '#attribution';
 export const purchaseGuide = 'https://pivota.cc/developers/first-call#checkout';

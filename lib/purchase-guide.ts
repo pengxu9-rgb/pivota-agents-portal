@@ -87,8 +87,10 @@ export const FIELD_FORMATS: { name: string; meaning: string }[] = [
   { name: 'customer_email', meaning: 'Required, unless the buyer token carries `email`; then we use that address.' },
 ];
 
+export const PURCHASE_MARKETS = 'Production serves the US (`US`, USD), Canada (`CA`, CAD), Hong Kong (`HK`, HKD) and Japan (`JP`, JPY). The item is priced in that market’s currency and ships inside that country. The sandbox serves `US` and USD only.';
+
 export const PRODUCT_URL_RULES: string[] = [
-  'Production serves the US (`US`, USD), Canada (`CA`, CAD), Hong Kong (`HK`, HKD) and Japan (`JP`, JPY). The item is priced in that market’s currency and ships inside that country. The sandbox serves `US` and USD only.',
+  PURCHASE_MARKETS,
   'Cards: for a US order, the buyer pays with a Visa or a Mastercard, each with a passkey. American Express and other cards do not work yet: open the store’s own page for those buyers instead of starting a purchase. The buyer chooses the card on the AgenPaz page, so do not send a payment method.',
   'The product does not need to be in our catalog, and you do not need to send us store names or a list of URLs. `prepare_purchase` tells you whether we can buy an item.',
   'Send the store’s own product page, such as `https://shop.example/products/item`. Remove language and collection parts from the path. A matching `variant=` and utm, gclid, fbclid or srsltid parameters are fine, and so is the click tag on links we gave you. Cart and checkout URLs are refused.',

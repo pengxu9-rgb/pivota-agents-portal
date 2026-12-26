@@ -10,9 +10,14 @@ const hooks = registerHooks({
   },
 });
 const { buildLlmsText } = await import('../lib/llms-text.ts');
-const { agentDoors, FIRST_CALL } = await import('../lib/agent-doors.ts');
+const { agentDoors, FIRST_CALL, PUBLIC_MCP_RESOURCE, PUBLIC_READ_TOOLS, UCP_AUTH, UCP_RESOURCE } = await import('../lib/agent-doors.ts');
 const { EMPTY_REASONS, SEARCH_ANSWER_FIELDS, SEARCH_ANSWER_NOTES } = await import('../lib/search-answer.ts');
 const g = await import('../lib/purchase-guide.ts');
+const guide = await import('../lib/agent-guide.ts');
+const { GET } = await import('../app/agents.md/route.ts');
+const { default: sitemap } = await import('../app/sitemap.ts');
+const { default: robots } = await import('../app/robots.ts');
+const { GO_LIVE_ENABLED, SANDBOX_ENABLED } = await import('../lib/features.ts');
 hooks.deregister();
 const text = buildLlmsText();
 
@@ -43,6 +48,34 @@ test('the text is well formed: code marks and fences are closed, nothing is unde
 test('it is safe to publish: no real key or card number', () => {
   assert.doesNotMatch(text, /ak_(live|test)_[0-9a-f]{8,}/);
   assert.doesNotMatch(text, /\b(?:\d[ -]?){15,16}\b/);
+});
+
+test('the public UCP storefront examples keep bearer and signed buyer sessions separate', () => {
+  const identity = text.split('## Buyer identity')[1].split('## Buy with AgenPaz')[0];
+  const [own, oauth] = identity.split('**Pivota sign-in');
+  assert.match(own, /ignores the `Mcp-Session-Id` header.*same signed `sid`/);
+  assert.match(oauth, /no session claim.*`Mcp-Session-Id`.*Reuse it on create, update, get and complete.*USER_AUTH_REQUIRED/);
+  assert.match(identity, /checkout\.context\.address_country.*requires_escalation.*continue_url/);
+  assert.match(guide.buildAgentGuide(), /stable sid.*OAuth token lacks a session claim.*same Mcp-Session-Id/);
+
+  // Check the copyable commands in the rendered reference, including the absence of mixed credentials.
+  for (const [section, headers] of [
+    [own, ['X-Agent-API-Key: ak_live_YOUR_KEY', 'X-Agent-User-JWT: USER_TOKEN_SIGNED_BY_YOUR_ISSUER']],
+    [oauth, ['Authorization: Bearer ACCESS_TOKEN_FOR_THIS_USER', 'Mcp-Session-Id: YOUR_STABLE_SESSION_ID']],
+  ]) {
+    const commands = [...section.matchAll(/```bash\n([\s\S]*?)\n```/g)]
+      .map(match => match[1]).filter(command => command.startsWith('curl -sS ' + UCP_RESOURCE + ' '));
+    assert.equal(commands.length, 1);
+    const [command] = commands;
+    assert.deepEqual([...command.matchAll(/-H "([^"]+)"/g)].map(match => match[1]), ['Content-Type: application/json', ...headers]);
+    const request = JSON.parse(command.split("--data '")[1].slice(0, -1));
+    assert.equal(request.method, 'tools/call');
+    assert.equal(request.params.name, 'create_checkout');
+    const { checkout, meta } = request.params.arguments;
+    assert.equal(meta['idempotency-key'], 'YOUR_UNIQUE_KEY');
+    assert.equal(checkout.context.address_country, 'US');
+    assert.deepEqual(checkout.line_items, [{ item: { id: 'sig_PRODUCT_ID' }, quantity: 1 }]);
+  }
 });
 
 test('an agent can build the whole purchase from the text alone', () => {
@@ -113,4 +146,61 @@ test('a declined payment: on the approval page the order stays open, at the stor
   // An answer we could not read is not a decline: that one stays open while we check it with the store.
   assert.match(text, /If `reconciliation_required` is true or `retry_allowed` is false, we are checking the order with the store/);
   assert.ok(text.includes(page) && text.includes(store));
+});
+
+test('the short guide is public Markdown with canonical HTML, preserved reference and public-only sitemap', async () => {
+  const response = GET();
+  const md = await response.text();
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('Content-Type'), 'text/markdown; charset=utf-8');
+  assert.ok(response.headers.get('Link').includes('<https://developer.pivota.cc/agents>; rel="canonical"'));
+  assert.ok(response.headers.get('Link').includes('<https://developer.pivota.cc/llms.txt>; rel="describedby"'));
+  assert.equal(md, guide.buildAgentGuide());
+  assert.ok(md.startsWith('# ' + guide.GUIDE_TITLE));
+  for (const section of guide.sections) assert.ok(md.includes('## ' + section.title));
+  assert.ok(md.includes('Last reviewed ' + guide.GUIDE_REVIEWED));
+  assert.deepEqual(sitemap(), [{ url: 'https://developer.pivota.cc/agents', lastModified: guide.GUIDE_REVIEWED }]);
+  const { rules, sitemap: location } = robots();
+  assert.equal(location, 'https://developer.pivota.cc/sitemap.xml');
+  assert.equal(rules.allow, '/');
+  for (const path of ['/agents', '/agents.md', '/llms.txt', '/developers/openapi.json', '/partner-terms/2026-12-17']) {
+    assert.ok(!rules.disallow.some(prefix => path.startsWith(prefix)), path);
+  }
+  for (const path of ['/settings', '/api-keys', '/orders', '/dashboard']) assert.ok(rules.disallow.includes(path), path);
+  assert.match(md, /\(https:\/\/developer\.pivota\.cc\/llms\.txt\)/);
+  assert.ok(text.split(FIRST_CALL)[0].includes('https://developer.pivota.cc/agents.md'));
+  assert.doesNotMatch(md, /ak_(live|test)_[0-9a-f]{8,}|\b(?:\d[ -]?){15,16}\b|undefined|\[object|localhost/);
+  for (const [, url] of md.matchAll(/\]\((.*?)\)/g)) {
+    assert.match(url, /^https:\/\/(?:[a-z.]+\.)?pivota\.cc\//, url);
+    assert.equal(new URL(url).search, '');
+  }
+});
+
+test('the first call performs an anonymous, read-only public search with its own response shape', () => {
+  const md = guide.buildAgentGuide();
+  const [first, rest] = md.split('## Which endpoint');
+  const command = first.split('```bash\n')[1].split('\n```')[0];
+  assert.ok(command.includes(PUBLIC_MCP_RESOURCE));
+  assert.match(command, /Content-Type: application\/json/);
+  assert.doesNotMatch(first, /X-Agent-|Authorization|ak_(test|live)_|result\.content/);
+  const request = JSON.parse(command.split("--data '")[1].slice(0, -1));
+  assert.equal(request.method, 'tools/call');
+  assert.deepEqual(request.params, { name: 'search_catalog', arguments: { query: 'vitamin c serum', market: 'US' } });
+  for (const tool of PUBLIC_READ_TOOLS) assert.ok(first.includes('`' + tool + '`'), tool);
+  assert.match(first, /result\.isError.*result\.structuredContent\.products/);
+  assert.match(rest, /result\.content\[0\]\.text/);
+  assert.match(rest, /tools\/list.*get_offers/);
+});
+
+test('sandbox and live prerequisites, order confirmation and route-specific buyer identity stay explicit', () => {
+  const md = guide.buildAgentGuide();
+  assert.equal(md.includes('https://developer.pivota.cc/go-live'), GO_LIVE_ENABLED);
+  assert.equal(md.includes('https://developer.pivota.cc/sandbox'), SANDBOX_ENABLED);
+  assert.ok(md.includes(g.PURCHASE_MARKETS));
+  assert.ok(md.includes('result._meta.sandbox === true'));
+  assert.match(md, /Only the buyer can approve/);
+  assert.match(md, /get_order.*Only `completed` confirms/);
+  assert.match(UCP_AUTH, /Storefront checkout.*OAuth bearer token alone where supported/);
+  assert.match(UCP_AUTH, /agentic_checkout pilot requires.*agent key plus X-Agent-User-JWT/);
+  for (const source of [md, text]) assert.ok(source.includes(UCP_AUTH));
 });
