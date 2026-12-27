@@ -27,7 +27,7 @@ const v2Highlights = [
   },
   {
     title: 'Earnings, early access',
-    description: "Orders your agent sends earn a share of the net commission Pivota receives, once a merchant's program is live.",
+    description: 'Bring your own product URL to AgenPaz or refer a shopper to a store. Eligible sales attributed to your app can earn commission under your agreement.',
     icon: ScrollText,
   },
 ];

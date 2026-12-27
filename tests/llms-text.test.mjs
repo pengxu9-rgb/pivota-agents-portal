@@ -205,6 +205,20 @@ test('sandbox and live prerequisites, order confirmation and route-specific buye
   for (const source of [md, text]) assert.ok(source.includes(UCP_AUTH));
 });
 
+test('direct product links and conditional commission appear before either setup flow', () => {
+  const intro = guide.buildGuideIntroduction();
+  for (const [source, setup] of [[guide.buildAgentGuide(), '## What can I try'], [text, '- [Try catalog search']]) {
+    assert.ok(source.indexOf(setup) > 0);
+    const opening = source.slice(0, source.indexOf(setup));
+    assert.ok(opening.includes(intro));
+    assert.match(opening, /own merchant product URL.*AgenPaz.*buyer approval.*outside Pivota’s catalog/);
+    assert.match(opening, /own product URLs to AgenPaz can qualify for commission in early access.*MerchPaz discovery is optional/);
+    assert.match(opening, /written agreement and an active merchant program.*seller, market and purchase route.*verify.*qualifying sale/);
+    assert.match(opening, /MerchPaz manages program rules and attribution.*successful order alone does not establish commission credit/);
+    assert.match(opening, /Third-party affiliate tracking does not carry through/);
+  }
+});
+
 test('public guide and reference share the checkout, seller and referral decisions', () => {
   const md = guide.buildAgentGuide();
   const examples = guide.buildIntegrationExamples();
@@ -225,8 +239,36 @@ test('public guide and reference share the checkout, seller and referral decisio
   assert.match(offers, /authorized.*tools\/list.*get_offers.*product_id.*market/);
   assert.match(offers, /fictional.*US 9.*USD 22.*USD 26/);
   assert.match(offers, /stock.*get_product.*only one offer.*get_alternatives.*different shoe/);
-  assert.match(referrals, /qualifying sales.*early access.*affiliate_url.*unchanged/);
+  assert.match(referrals, /early-access program.*written agreement.*active merchant program.*production key.*does not guarantee credit/);
+  assert.match(referrals, /own product URL through AgenPaz.*MerchPaz discovery is optional.*prepare_purchase.*purchase eligibility.*get_order.*completed.*commission separately/);
+  assert.match(referrals, /Pivota referral.*affiliate_url.*unchanged.*without AgenPaz checkout.*click alone earns nothing/);
+  assert.match(referrals, /existing affiliate network.*does not pass.*tracking.*Pivota commission is separate.*Never open a second checkout/);
+  assert.match(referrals, /overlapping claims.*count each qualifying sale once/);
+  assert.match(referrals, /Disclose.*commission.*Returns and cancellations can reverse credit/);
   assert.match(referrals, /pending credit.*return reverses.*Sandbox orders earn no commission/);
   assert.equal(new Set(guide.sections.map(section => section.id)).size, guide.sections.length);
   for (const section of guide.sections) assert.ok(md.includes('## ' + section.title));
+});
+
+test('the purchase reference separates product URL preparation, external tracking and Pivota attribution', () => {
+  const rules = g.PRODUCT_URL_RULES.join(' ');
+  assert.match(rules, /prepare_purchase.*does not establish commission eligibility/);
+  assert.match(rules, /Standard AgenPaz checkout does not carry the external network’s tracking/);
+  assert.match(rules, /own product URL can qualify.*without a MerchPaz search.*verify the sale and its attribution/);
+  assert.match(rules, /outbound Pivota referral.*affiliate_url.*unchanged/);
+  assert.match(rules, /After `start_purchase`, do not offer the store’s page while the order is open/);
+});
+
+test('signed-in earnings and sign-in distinguish eligible sales from automatic credit', () => {
+  const read = path => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+  const earnings = read('components/v2/pages/EarningsPage.tsx');
+  const login = read('app/login/page.tsx');
+  assert.match(login, /own product URL to AgenPaz or refer a shopper to a store.*Eligible sales attributed.*under your agreement/);
+  assert.doesNotMatch(earnings, /Orders are credited to the agent that owns|if tracking parameters are stripped/i);
+  assert.match(earnings, /commissionCoverage.*Your own product URL.*without a MerchPaz search.*private approval link unchanged/s);
+  assert.match(earnings, /Pivota referral to a store.*affiliate_url.*unchanged.*No AgenPaz call is required/s);
+  assert.match(earnings, /completed order alone cannot establish credit.*overlapping claims.*count each qualifying sale once.*Sandbox orders earn nothing/s);
+  assert.match(earnings, /only if your network referral agreement includes them.*direct AgenPaz purchases separately/s);
+  assert.match(earnings, /href=\{commissionGuide\}/);
+  assert.match(earnings, /href=\{partnerContact\}/);
 });

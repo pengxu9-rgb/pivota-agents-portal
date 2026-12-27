@@ -1,4 +1,4 @@
-import { buildIntegrationExamples } from '@/lib/agent-guide';
+import { buildGuideIntroduction, buildIntegrationExamples } from '@/lib/agent-guide';
 import { DOOR_EXAMPLES, FIRST_CALL, NATIVE_MCP_RESOURCE, OAUTH_METADATA_URL, UCP_RESOURCE, agentDoors } from '@/lib/agent-doors';
 import { PORTAL_ORIGIN, purchaseGuide, starter } from '@/lib/developer-journey';
 import { GO_LIVE_ENABLED, SANDBOX_ENABLED } from '@/lib/features';
@@ -36,7 +36,9 @@ export function buildLlmsText(): string {
   return [
     '# Pivota Developer Portal',
     '',
-    '> How to connect an agent to Pivota: search products, compare offers, and place orders the buyer approves. This file has the MCP integration docs in plain text. No sign-in is needed to read it.',
+    buildGuideIntroduction(),
+    '',
+    'This public reference covers MCP integration. No sign-in is needed to read it.',
     '',
     `- [Try catalog search without a key](${PORTAL_ORIGIN}/agents.md)`,
     `- [Simulate checkout with a verified test item](${purchaseGuide})`,
