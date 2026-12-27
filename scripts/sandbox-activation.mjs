@@ -5,6 +5,9 @@ import { pathToFileURL } from 'node:url';
 
 const DAY = 24 * 60 * 60 * 1000;
 const WEEK = 7 * DAY;
+const ns = milliseconds => BigInt(milliseconds) * 1_000_000n;
+const DAY_NS = ns(DAY);
+const WEEK_NS = ns(WEEK);
 const check = ok => { if (!ok) throw new Error('Incomplete or invalid activation data'); };
 
 function day(value) {
@@ -13,12 +16,17 @@ function day(value) {
   return ms;
 }
 
+// Keep PostgreSQL microseconds and Cloud Logging nanoseconds until after
+// attribution. Date.parse alone makes different events in one ms look equal.
 function instant(value) {
-  // PostgreSQL emits numeric offsets and Cloud Logging uses Z.
-  check(typeof value === 'string' && /T.*(?:Z|[+-]\d{2}:\d{2})$/.test(value));
-  const ms = Date.parse(value);
+  check(typeof value === 'string');
+  const parts = /^(\d{4}-\d\d-\d\d)T([01]\d|2[0-3]):([0-5]\d):([0-5]\d)(?:\.(\d{1,9}))?(Z|[+-]\d\d:\d\d)$/.exec(value);
+  check(parts);
+  const [, date, hour, minute, second, fraction = '', zone] = parts;
+  day(date);
+  const ms = Date.parse(date + 'T' + hour + ':' + minute + ':' + second + zone);
   check(Number.isFinite(ms));
-  return ms;
+  return ns(ms) + BigInt(fraction.padEnd(9, '0'));
 }
 
 function sandboxId(id) {
@@ -60,17 +68,17 @@ function searches(rows, from, until, anonymous) {
 }
 
 export function activation({ start, end, accounts, orders, sandboxCalls, publicCalls }, { details = false } = {}) {
-  const from = day(start);
-  const until = day(end);
-  check(from < until && until + WEEK <= Date.now());
+  const from = ns(day(start));
+  const until = ns(day(end));
+  check(from < until && until + WEEK_NS <= ns(Date.now()));
   check([accounts, orders, sandboxCalls, publicCalls].every(Array.isArray));
-  const { times } = searches(sandboxCalls, from, until + WEEK, false);
+  const { times } = searches(sandboxCalls, from, until + WEEK_NS, false);
   const { count: anonymousSearches } = searches(publicCalls, from, until, true);
   const completed = new Map();
   for (const { agent, at } of orders) {
     if (!completed.has(agent)) completed.set(agent, []);
     const when = instant(at);
-    check(typeof agent === 'string' && when >= from && when < until + WEEK);
+    check(typeof agent === 'string' && when >= from && when < until + WEEK_NS);
     completed.get(agent).push(when);
   }
 
@@ -84,12 +92,15 @@ export function activation({ start, end, accounts, orders, sandboxCalls, publicC
     check(joined >= from && joined < until && Array.isArray(links));
     let hasLink = false;
     let found = false;
-    let completedAt = Infinity;
+    const cutoff = joined + WEEK_NS;
+    let completedAt = cutoff;
     for (const { agent, linkedAt, unlinkedAt } of links) {
       check(!agents.has(sandboxId(agent)));
       agents.add(agent);
-      const after = Math.max(joined, instant(linkedAt));
-      const before = Math.min(joined + WEEK, unlinkedAt === null ? Infinity : instant(unlinkedAt));
+      const link = instant(linkedAt);
+      const unlink = unlinkedAt === null ? cutoff : instant(unlinkedAt);
+      const after = link > joined ? link : joined;
+      const before = unlink < cutoff ? unlink : cutoff;
       if (after >= before) continue;
       hasLink = true;
       // Each order must follow a successful search on the very same sandbox
@@ -98,13 +109,13 @@ export function activation({ start, end, accounts, orders, sandboxCalls, publicC
       if (first === before) continue;
       found = true;
       for (const t of completed.get(agent) ?? []) {
-        if (t > first && t < before) completedAt = Math.min(completedAt, t);
+        if (t > first && t < before && t < completedAt) completedAt = t;
       }
     }
     if (hasLink) linked++;
     if (found) searched++;
-    if (completedAt < Infinity) activated++;
-    if (completedAt < joined + DAY) activated24h++;
+    if (completedAt < cutoff) activated++;
+    if (completedAt < joined + DAY_NS) activated24h++;
   }
   const weekly = { start, end, newAccounts: accounts.length, searched, activated, anonymousSearches };
   return details ? { ...weekly, linked, activated24h } : weekly;

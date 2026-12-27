@@ -165,6 +165,30 @@ test('checkpoint counts use each signup clock and the earliest qualifying order 
   assert.deepEqual(activation(source, { details: true }), { ...weekly, linked: 5, activated24h: 2 });
 });
 
+test('preserves sub-millisecond signup, search, order and unlink boundaries', () => {
+  const signup = '2026-09-01T00:00:00.000900+00:00';
+  const run = (when, timestamp = '2026-09-01T01:00:00.000999999Z', unlinkedAt = null) => {
+    const source = {
+      ...inputs, accounts: [{ signup, links: [{ agent: id(1), linkedAt: signup, unlinkedAt }] }],
+      sandboxCalls: [{ ...search(1, 1), timestamp }], orders: [{ agent: id(1), at: when }],
+    };
+    const { searched, activated, activated24h } = activation(source, { details: true });
+    return [searched, activated, activated24h];
+  };
+  // The last instant before each cutoff qualifies. Exact equality does not.
+  assert.deepEqual(run('2026-09-02T08:00:00.000899+08:00'), [1, 1, 1]);
+  assert.deepEqual(run('2026-09-02T00:00:00.000900Z'), [1, 1, 0]);
+  assert.deepEqual(run('2026-09-08T00:00:00.000899Z'), [1, 1, 0]);
+  assert.deepEqual(run('2026-09-08T00:00:00.000900Z'), [1, 0, 0]);
+  assert.deepEqual(run(at(2), '2026-09-01T00:00:00.000899999Z'), [0, 0, 0]);
+  const order = '2026-09-01T01:00:00.000901Z';
+  assert.deepEqual(run(order), [1, 0, 0]);
+  assert.deepEqual(run(order, '2026-09-01T01:00:00.000900999Z'), [1, 1, 1]);
+  assert.deepEqual(run(order, '2026-09-01T01:00:00.000900999Z', order), [1, 0, 0]);
+  assert.throws(() => run('2026-09-01T01:00:00.1234567890Z'));
+  assert.throws(() => run('2026-09-01T24:00:00Z'));
+});
+
 const through = '2026-10-13';
 const periods = [[start, end], ['2026-09-15', '2026-09-22'], ['2026-09-29', '2026-10-06']];
 function checkpointRows() {
