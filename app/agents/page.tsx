@@ -3,21 +3,23 @@ import Link from 'next/link';
 import { FileText } from 'lucide-react';
 import CodePanel from '@/components/portal/CodePanel';
 import RichText from '@/components/portal/RichText';
-import { GUIDE_INTRO, GUIDE_REVIEWED, GUIDE_TITLE, GUIDE_URL, sections, type Line } from '@/lib/agent-guide';
+import { GUIDE_DESCRIPTION, GUIDE_REVIEWED, GUIDE_TAGLINE, GUIDE_TITLE, GUIDE_URL, introduction, sections, type Line } from '@/lib/agent-guide';
 import CopyGuideUrl from './CopyGuideUrl';
 
 const markdownUrl = GUIDE_URL + '.md';
 
 export const metadata: Metadata = {
   title: GUIDE_TITLE + ' | Developer guide',
-  description: GUIDE_INTRO,
+  description: GUIDE_DESCRIPTION,
   alternates: { canonical: GUIDE_URL, types: { 'text/markdown': markdownUrl } },
 };
 
 function Text({ line }: { line: Line }) {
-  return line.map((part, i) => typeof part === 'string'
-    ? <RichText key={i} text={part} />
-    : <a key={i} href={part.href} className="font-medium text-[var(--portal-accent)] underline decoration-indigo-200 underline-offset-4 hover:decoration-current">{part.label}</a>);
+  return line.map((part, i) => {
+    if (typeof part === 'string') return <RichText key={i} text={part} />;
+    if ('strong' in part) return <strong key={i} className="font-semibold text-slate-900">{part.strong}</strong>;
+    return <a key={i} href={part.href} className="font-medium text-[var(--portal-accent)] underline decoration-indigo-200 underline-offset-4 hover:decoration-current">{part.label}</a>;
+  });
 }
 
 export default function AgentGuide() {
@@ -48,7 +50,10 @@ export default function AgentGuide() {
         <article className="min-w-0 [overflow-wrap:anywhere] [&_pre]:whitespace-pre-wrap">
           <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--portal-accent)]">Developer quickstart</p>
           <h1 className="text-balance text-3xl font-semibold tracking-tight sm:text-[2.65rem] sm:leading-[1.12]">{GUIDE_TITLE}</h1>
-          <p className="mt-4 text-lg leading-8 text-slate-600">{GUIDE_INTRO}</p>
+          <p className="mt-4 text-lg leading-8 text-slate-600">{GUIDE_TAGLINE}</p>
+          <div className="mt-5 space-y-3 leading-7 text-slate-700">
+            {introduction.map((line, i) => <p key={i}><Text line={line} /></p>)}
+          </div>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <CopyGuideUrl url={markdownUrl} />
             <a href="/agents.md" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[var(--portal-border-strong)] px-3 text-sm font-medium hover:bg-slate-50">

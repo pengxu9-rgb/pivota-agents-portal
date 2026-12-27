@@ -258,7 +258,7 @@ export default function DocsPage() {
     <div className="min-h-screen bg-transparent">
       <PageHeader
         title="Docs"
-        description="Start with a search. Compare offers with MerchPaz, then request buyer approval with AgenPaz."
+        description="Start with your own product URL or compare offers with MerchPaz. Request buyer approval for eligible purchases with AgenPaz."
         badge={sandboxTab ? <StatusBadge tone="info">Sandbox</StatusBadge> : <StatusBadge tone="neutral">Integration</StatusBadge>}
         meta={
           sandboxTab ? null : loading ? (

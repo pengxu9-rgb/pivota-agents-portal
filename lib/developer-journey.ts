@@ -1,6 +1,9 @@
 // Shared public documentation links. Never add an account, a key or a buyer token.
 export const PORTAL_ORIGIN = 'https://developer.pivota.cc';
 export const merchGuide = 'https://pivota.cc/developers/merchpaz';
+export const commissionGuide = merchGuide + '#cps';
+export const partnerContact = 'https://pivota.cc/#contact';
+export const commissionCoverage = 'Confirm that your written agreement and an active merchant program cover the seller, market and purchase route. Pivota must verify that the qualifying sale came from your integration.';
 export const referralDemo = merchGuide + '#attribution';
 export const purchaseGuide = 'https://pivota.cc/developers/first-call#checkout';
 export const activationGuide = 'https://pivota.cc/developers/first-call#go-live';

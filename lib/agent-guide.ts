@@ -1,6 +1,6 @@
 import { NATIVE_MCP_RESOURCE, PUBLIC_MCP_RESOURCE, PUBLIC_READ_TOOLS, UCP_AUTH } from '@/lib/agent-doors';
 import { API_CONFIG } from '@/lib/config';
-import { activationGuide, merchGuide, PORTAL_ORIGIN, purchaseGuide, referralDemo } from '@/lib/developer-journey';
+import { activationGuide, commissionCoverage, commissionGuide, merchGuide, partnerContact, PORTAL_ORIGIN, purchaseGuide, referralDemo } from '@/lib/developer-journey';
 import { GO_LIVE_ENABLED, SANDBOX_ENABLED } from '@/lib/features';
 import { PURCHASE_MARKETS } from '@/lib/purchase-guide';
 import { SANDBOX_MCP_RESOURCE, SANDBOX_EXAMPLES_URL } from '@/lib/sandbox-search';
@@ -8,8 +8,9 @@ import { SANDBOX_MCP_RESOURCE, SANDBOX_EXAMPLES_URL } from '@/lib/sandbox-search
 // Public, static content for /agents and /agents.md. No account data or personalized links.
 export const GUIDE_URL = PORTAL_ORIGIN + '/agents';
 export const GUIDE_TITLE = 'Connect an AI shopping agent to Pivota';
-export const GUIDE_REVIEWED = '2026-12-26';
-export const GUIDE_INTRO = 'Search products and compare offers with MerchPaz. Already have a product link? Skip search and use AgenPaz for buyer-approved checkout on eligible items.';
+export const GUIDE_REVIEWED = '2026-12-27';
+export const GUIDE_TAGLINE = 'Making the web shoppable for AI agents.';
+export const GUIDE_DESCRIPTION = 'Bring your own product URL to AgenPaz for buyer-approved checkout, compare offers with MerchPaz and learn which sales can earn your app a commission.';
 
 export const PUBLIC_SEARCH = `curl -fsS --max-time 60 ${PUBLIC_MCP_RESOURCE} \\
   -H 'Content-Type: application/json' \\
@@ -18,9 +19,17 @@ export const PUBLIC_SEARCH = `curl -fsS --max-time 60 ${PUBLIC_MCP_RESOURCE} \\
       "arguments":{"query":"vitamin c serum","market":"US"}}}'`;
 
 const link = (label: string, href: string) => ({ label, href });
-export type Line = (string | ReturnType<typeof link>)[];
+const strong = (text: string) => ({ strong: text });
+export type Line = (string | ReturnType<typeof link> | ReturnType<typeof strong>)[];
 type Block = Line | { command: string } | { steps: Line[] } | { endpoints: { task: string; url: string; access: Line }[] };
 type Section = { id: string; label: string; title: string; body: Block[] };
+
+// Keep the answer before setup on /agents, /agents.md and /llms.txt.
+export const introduction: Line[] = [
+  [strong('Bring your own merchant product URL.'), ' Use AgenPaz to check the exact variant, get buyer approval and track the order to merchant confirmation. The item can be outside Pivota’s catalog. Use MerchPaz to compare sellers if you need help choosing an offer.'],
+  [strong('Can my app earn without using MerchPaz search?'), ' Yes. Partners who bring their own product URLs to AgenPaz can qualify for commission in early access. MerchPaz discovery is optional. ', commissionCoverage],
+  ['MerchPaz manages program rules and attribution. AgenPaz handles eligible checkout and order status. A successful order alone does not establish commission credit. Third-party affiliate tracking does not carry through standard AgenPaz product-link checkout.'],
+];
 
 // Also rendered into /llms.txt. These decisions use the fictional offers from the
 // public MerchPaz simulator, never a product ID, quote or eligibility promise.
@@ -45,9 +54,13 @@ const examples: Section[] = [
     ],
   },
   {
-    id: 'commissions', label: 'Referral credit', title: 'Can a shopping assistant earn a referral commission?',
+    id: 'commissions', label: 'Partner commissions', title: 'Can a shopping assistant earn a referral commission?',
     body: [
-      ['Yes, for qualifying sales under an active ', link('early access cost-per-sale agreement', merchGuide + '#cps'), '. Use your production key and pass the returned `affiliate_url` unchanged. A click alone earns nothing.'],
+      ['Yes. Both routes can qualify under Pivota’s early-access program. ', commissionCoverage, ' Use your own production key. It identifies your integration and does not guarantee credit. Keep credentials and buyer tokens out of attribution records.'],
+      [strong('Your own product URL through AgenPaz.'), ' MerchPaz discovery is optional. Use the merchant’s direct product page and the exact variant. `prepare_purchase` checks purchase eligibility. After consent, start one purchase, give the buyer the private approval link unchanged and follow the same order. Only `get_order` returning `completed` confirms placement. Check commission separately under your agreement.'],
+      [strong('A Pivota referral to a store.'), ' Pass the returned `affiliate_url` to the buyer unchanged, including any tracking parameters. This route can qualify without AgenPaz checkout. A click alone earns nothing.'],
+      [strong('An existing affiliate network.'), ' Standard AgenPaz checkout does not pass that network’s tracking to the store. Any Pivota commission is separate. If the buyer will use the original network link instead, choose that path before starting a purchase. Never open a second checkout for an unresolved order.'],
+      ['Disclose any applicable commission beside the recommendation or link. Returns and cancellations can reverse credit. ', link('Review cost-per-sale eligibility', commissionGuide), ' or ', link('confirm your route', partnerContact), ' with a public sample URL, seller and market. Never send keys or buyer details.'],
       ['In the ', link('referral simulator', referralDemo), ', a qualifying sale at Stride Supply gets pending credit. A return reverses it. City Sport has no program in this example, but still wins on speed. Rank offers for the buyer. Sandbox orders earn no commission. Never follow a live referral link in a sandbox test.'],
     ],
   },
@@ -111,7 +124,15 @@ export const sections: Section[] = [
 ];
 
 function markdown(line: Line) {
-  return line.map(part => typeof part === 'string' ? part : `[${part.label}](${part.href})`).join('');
+  return line.map(part => {
+    if (typeof part === 'string') return part;
+    if ('strong' in part) return `**${part.strong}**`;
+    return `[${part.label}](${part.href})`;
+  }).join('');
+}
+
+export function buildGuideIntroduction() {
+  return ['> ' + GUIDE_TAGLINE, ...introduction.map(markdown)].join('\n\n');
 }
 
 function renderBlock(block: Block): string {
@@ -135,7 +156,7 @@ export function buildIntegrationExamples() {
 
 export function buildAgentGuide() {
   return [
-    '# ' + GUIDE_TITLE, '> ' + GUIDE_INTRO,
+    '# ' + GUIDE_TITLE, buildGuideIntroduction(),
     ...sections.flatMap(renderSection),
     'Last reviewed ' + GUIDE_REVIEWED,
   ].join('\n\n') + '\n';
