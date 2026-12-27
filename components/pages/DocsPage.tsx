@@ -159,11 +159,15 @@ export default function DocsPage() {
   const [integrationUnavailable, setIntegrationUnavailable] = useState(false);
 
   useEffect(() => {
+    const requestedTab = new URLSearchParams(window.location.search).get('tab');
+    if (requestedTab === 'webhooks') {
+      router.replace('/reference/webhooks');
+      return;
+    }
     const token = localStorage.getItem('agent_token');
     if (!token) {
-      const tab = new URLSearchParams(window.location.search).get('tab');
-      if (tab === 'api' || tab === 'reference' || tab === 'webhooks') {
-        router.replace(tab === 'webhooks' ? '/reference/webhooks' : '/reference/rest');
+      if (requestedTab === 'api' || requestedTab === 'reference') {
+        router.replace('/reference/rest');
         return;
       }
       const sandbox = SANDBOX_ENABLED && window.location.search === '?tab=sandbox';
@@ -172,7 +176,7 @@ export default function DocsPage() {
     }
 
     if (typeof window !== 'undefined') {
-      const tab = normalizeDocsTab(new URLSearchParams(window.location.search).get('tab'));
+      const tab = normalizeDocsTab(requestedTab);
       if (tab) {
         setSelectedTab(tab);
 
@@ -376,8 +380,8 @@ export default function DocsPage() {
                 {[
                   'Set up a production key and a verified buyer identity. Keep credentials on your server.',
                   'Call prepare_purchase with the merchant URL and variant. Check the returned item and price.',
-                  'After the buyer confirms the terms and delivery details, call start_purchase once. Save the order ID.',
-                  'Give only the buyer the approval link unchanged. Poll get_order at poll_after_seconds with the same buyer and session. Only completed confirms placement.',
+                  'Confirm the terms and delivery details with the buyer. Call start_purchase once with the returned consent_version or the version of the terms the buyer accepted. Save the order ID.',
+                  'When next_action.action_url appears, give only the buyer the latest link unchanged. Poll get_order with the same buyer and session even without a link. Respect poll_after_seconds. Only completed confirms placement.',
                   'If the buyer still needs a seller, compare offers with MerchPaz before starting a purchase.',
                 ].map((step, index) => (
                   <div key={step} className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4">

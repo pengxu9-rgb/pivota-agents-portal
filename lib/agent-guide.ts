@@ -52,8 +52,8 @@ const examples: Section[] = [
       { command: PRODUCT_LINK_CHECK },
       { steps: [
         ['The buyer wants one Retro Runner in Orange / Cream, US 9. Stop on a JSON-RPC `error` or `result.isError` even on HTTP 200. Read `result.content[0].text` as JSON and verify the variant and price in `selection`. If the item is ineligible, offer the store’s page before starting a purchase.'],
-        ['Suppose `selection` confirms a unit price of USD 22.00 before shipping. Confirm the store, item, price and delivery address with the buyer. After consent, call `start_purchase` once with the same `variant_id` and `quantity`, `expected_unit_price_minor` of `2200` and `expected_currency` of `USD`. Use `selection.merchant_domain` and the returned `product_url` if present, otherwise the original URL. Include `consent_version`, `customer_email`, `shipping_address` and a new `idempotency_key`. Omit `market_country` and `payment_preference`.'],
-        ['Save the `order_id`. Give only the buyer the latest private `next_action.action_url` unchanged for approval. Wait `poll_after_seconds` between `get_order` calls and report success only on `completed`. While the order is open, never send the buyer to a second checkout. AgenPaz sends no purchase webhooks in either sandbox or production.'],
+        ['Suppose `selection` confirms a unit price of USD 22.00 before shipping. Confirm the store, item, price and delivery address with the buyer. After consent, call `start_purchase` once with the same `variant_id` and `quantity`, `expected_unit_price_minor` of `2200` and `expected_currency` of `USD`. Use `selection.merchant_domain` and the returned `product_url` if present, otherwise the original URL. Include `consent_version`, `customer_email`, `shipping_address` and a new `idempotency_key`. Copy any returned `consent_version` unchanged. Otherwise use the version of the terms the buyer accepted. Omit `market_country` and `payment_preference`.'],
+        ['Save the `order_id` even if `read_pending` is true and there is no link yet. Whenever `next_action.action_url` appears, give only the buyer the latest link unchanged. They may need to add a card before approval. Poll `get_order` even without a link. Wait `poll_after_seconds` between checks when provided and report success only on `completed`. While the order is open, never send the buyer to a second checkout. AgenPaz sends no purchase webhooks in either sandbox or production.'],
       ] },
     ],
   },
@@ -115,7 +115,7 @@ export const sections: Section[] = [
       { steps: [
         ['Follow the ', link('sandbox walkthrough', purchaseGuide), ' to register a test buyer issuer. Use synthetic details. Purchase and order calls require your test key and a buyer token in `X-Agent-User-JWT`.'],
         ['Send `GET ' + SANDBOX_EXAMPLES_URL + '` with only the test key in `X-Agent-API-Key`. Require HTTP 200, `sandbox: true` and a current verified US/USD example. Stop if any check fails. Copy that example’s seller, product, variant, quantity, price and currency into the ', link('request templates', 'https://pivota.cc/developers/quickstart.json'), '.'],
-        ['After explicit test consent, call `start_purchase` once with a new idempotency key. Save the `order_id`. Give the buyer the latest private `next_action.action_url` unchanged. Only the buyer can approve.'],
+        ['After explicit test consent, call `start_purchase` once with a new idempotency key. Save the `order_id`. Whenever `next_action.action_url` appears, give the latest link unchanged to the buyer alone. Only the buyer can approve.'],
         ['Poll `get_order` with the same buyer and order ID at `poll_after_seconds`. Only `completed` confirms the order. Stop on `failed`, `refused` or `expired`. If the outcome is uncertain, check the original order. Reuse the same idempotency key only for an identical retry.'],
       ] },
     ],

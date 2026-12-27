@@ -41,7 +41,7 @@ export const PURCHASE_STEPS: GuideStep[] = [
   },
   {
     title: 'Give the buyer the AgenPaz link',
-    text: 'When `next_action.action_url` is present, hand it to the buyer unchanged, including everything after `#`. Do this for every `next_action`, whatever its `kind`: the buyer may first add a card, then approve. Each `get_order` answer has a fresh link and `next_action.expires_at`; use the newest. Apps open it in an in-app browser tab, or the phone’s default browser, never an iframe or an embedded WebView: see “Opening buyer pages”. Treat the link as the buyer’s credential, and never approve for the buyer.',
+    text: 'When `next_action.action_url` is present, hand it to the buyer unchanged, including everything after `#`. Do this for every `next_action`, whatever its `kind`: the buyer may first add a card, then approve. Use the newest link and check `next_action.expires_at`. An accepted order can have `read_pending` set to true with no link yet. Keep polling the same order. Apps open it in an in-app browser tab, or the phone’s default browser, never an iframe or an embedded WebView: see “Opening buyer pages”. Treat the link as the buyer’s credential, and never approve for the buyer.',
   },
   {
     title: 'Follow it: `get_order`',
