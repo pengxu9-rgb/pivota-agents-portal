@@ -26,11 +26,38 @@ The command queries PostgreSQL in read-only transactions and uses `gcloud loggin
 
 The activation rate here is 2 of 8, or 25%. A week with no new accounts has no activation rate. A failed read, empty log stream, invalid coverage, switched database profile, timeout or buffer overflow exits nonzero. Investigate before reporting. A missing report stays unavailable. Never replace it with zeros.
 
+## Compare a baseline with weeks two and four
+
+Use the same profiles, QA exclusions and coverage checks as above. Each checkpoint measures a different seven-day signup cohort. Give even the last signup 168 hours of observation. For example, a 2 November baseline yields this schedule.
+
+| Cohort | First signup day (UTC) | Exclusive end | Earliest export (UTC) |
+| --- | --- | --- | --- |
+| Baseline | 2026-11-02 | 2026-11-09 | 2026-11-16 |
+| Week two | 2026-11-16 | 2026-11-23 | 2026-11-30 |
+| Week four | 2026-11-30 | 2026-12-07 | 2026-12-14 |
+
+After verifying coverage for every mature week, save the aggregate in a fresh private directory outside the checkout. Replace the example dates with the verified range.
+
+```sh
+set -eu
+umask 077
+INPUT=$(mktemp -d)
+export COVERAGE_START=2026-11-02 COVERAGE_END=2026-12-14
+node scripts/sandbox-activation.mjs --checkpoints 2026-11-02 > "$INPUT/developer.tmp" &&
+  mv "$INPUT/developer.tmp" "$INPUT/developer-checkpoints.json"
+```
+
+Use `developer-checkpoints.json` with the [marketing comparison report](https://github.com/pengxu9-rgb/pivota-marketing/blob/main/docs/partner-report.md). Its `baseline` is the first signup date. The `cohorts` array contains one to three weekly aggregates in date order. Future and immature cohorts are omitted. An immature baseline or any missing source for a mature cohort fails the entire export. The original two-date command still returns the same flat weekly JSON.
+
+Freeze a snapshot when each cohort matures. Older logs may expire before the full 42 days have elapsed. To collect one week as it matures, use its own first signup day as the argument to `--checkpoints` and preserve `cohorts[0]` as that week's `developer.json`. Keep the collection time with each snapshot. Use one source per observation in the marketing report.
+
 ## What each count means
 
 - **newAccounts** counts production `users` created during the week who still have the `agent` role. A left join on `sandbox_agent_links.user_id` keeps developers without an app or sandbox. A developer with multiple apps counts once. Deletions and role changes can affect historical counts.
+- **linked** (checkpoints only) counts accounts with at least one sandbox link active for any part of the first 168 hours. Compare this count with **searched** to see how many linked accounts did not reach a successful search.
 - **searched** counts accounts with at least one authenticated sandbox `search_catalog` response with a product in the primary list or separate Shopify list. Match the gateway’s resolved `caller_agent_id` to the sandbox agent while linked. Require HTTP 200, an OK tool outcome and no upstream failure. Exclude OAuth calls, first-party calls, loopback requests and marked synthetic traffic. Empty responses and offline previews do not qualify.
 - **activated** counts those accounts with a strictly later completed order on that same linked sandbox agent, before unlinking or 168 hours after signup, whichever comes first. Match `reap_agentic_purchases.state = 'completed'` and `state_entered_at` to `sandbox_agent_owners`. Only sandbox provisioning writes the latter. Removed owners or deleted history can undercount activity.
+- **activated24h** (checkpoints only) counts the subset of **activated** that completed the sequence strictly before 24 hours from signup. Divide by **newAccounts** to compare first-day and seven-day activation rates.
 - **anonymousSearches** counts successful public MCP search calls in the signup week, without a user join. This is request volume, including any unmarked automated requests. It cannot identify unique developers, referrals or partner accounts.
 
 Backend sources include [registration](https://github.com/pengxu9-rgb/pivota-backend/blob/main/routes/agent_account.py), [link history](https://github.com/pengxu9-rgb/pivota-backend/blob/main/db/migrations/313_sandbox_agent_links.sql), [sandbox ownership](https://github.com/pengxu9-rgb/pivota-backend/blob/main/db/migrations/312_sandbox_provision_tables.sql) and [purchase readiness](https://github.com/pengxu9-rgb/pivota-backend/blob/main/db/sandbox_provision_store.py). The [gateway outcome log](https://github.com/pengxu9-rgb/PIVOTA-Agent/blob/main/docs/runbooks/mcp_tool_outcome_monitoring.md) records one completion line per tool call. The report uses the native and UCP sandbox paths and the separate production public path.

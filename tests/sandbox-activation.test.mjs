@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import test from 'node:test';
-import { activation, collect } from '../scripts/sandbox-activation.mjs';
+import { activation, checkpoints, collect } from '../scripts/sandbox-activation.mjs';
 
 const start = '2026-09-01';
 const end = '2026-09-08';
@@ -143,6 +143,80 @@ test('no aggregate on incomplete retention, absent exclusions or failed reads', 
   assert.doesNotMatch(run.stderr, /secret-service|42,77|agent_/);
 });
 
+test('checkpoint counts use each signup clock and the earliest qualifying order across active links', () => {
+  const accounts = [account(1, 2), account(3), account(4), account(5), account(6), account(), account(7), account(8)];
+  accounts[2].signup = at(160);
+  accounts[2].links[0].linkedAt = at(161);
+  accounts[3].links[0].unlinkedAt = at(6);
+  accounts[4].links[0].linkedAt = at(168);
+  accounts[6].links[0].unlinkedAt = at(1);
+  const source = {
+    ...inputs, accounts,
+    sandboxCalls: [search(1, 2), search(2, 4), search(3, 2), search(4, 162), search(5, 5)],
+    orders: [
+      order(1, 25), order(2, 30), order(2, 23), // one early activation on the second app
+      order(3, 24), // included at seven days only
+      order(4, 183), // 23 hours after a late signup
+      order(5, 6), // unlinked exactly at completion
+    ],
+  };
+  const weekly = { ...result, newAccounts: 8, searched: 4, activated: 3 };
+  assert.deepEqual(activation(source), weekly);
+  assert.deepEqual(activation(source, { details: true }), { ...weekly, linked: 5, activated24h: 2 });
+});
+
+const through = '2026-10-13';
+const periods = [[start, end], ['2026-09-15', '2026-09-22'], ['2026-09-29', '2026-10-06']];
+function checkpointRows() {
+  return periods.flatMap((_, i) => {
+    const offset = i * 14 * 24;
+    // Two populated cohorts separated by a week with no signups.
+    const accounts = i === 1 ? [] : [{
+      signup: at(offset), links: [{ agent: id(1), linkedAt: at(offset + 1), unlinkedAt: null }],
+    }];
+    return [accounts, [order(1, offset + (i ? 25 : 3))], [search(1, offset + 2)], [search(0, offset + 1)]];
+  });
+}
+
+test('only mature checkpoints are read and the JSON preserves verified zeros and aggregate fields', t => {
+  let now;
+  t.mock.method(Date, 'now', () => now);
+  const expected = periods.map(([start, end], i) => ({
+    start, end, newAccounts: i === 1 ? 0 : 1, linked: i === 1 ? 0 : 1,
+    searched: i === 1 ? 0 : 1, activated: i === 1 ? 0 : 1, activated24h: i === 0 ? 1 : 0, anonymousSearches: 1,
+  }));
+  for (const [days, count] of [[14, 1], [27, 1], [28, 2], [41, 2], [42, 3], [90, 3]]) {
+    now = Date.parse(at(days * 24));
+    const rows = checkpointRows();
+    const coverage = { ...env, COVERAGE_END: at(count * 14 * 24).slice(0, 10) };
+    const report = checkpoints(start, coverage, () => rows.shift());
+    assert.deepEqual(report, { baseline: start, cohorts: expected.slice(0, count) });
+    assert.equal(rows.length, (3 - count) * 4);
+  }
+});
+
+test('an immature baseline, incomplete retention or missing later stream never produces a partial comparison', t => {
+  const coverage = { ...env, COVERAGE_END: through };
+  let now = Date.parse(at(14 * 24)) - 1;
+  t.mock.method(Date, 'now', () => now);
+  for (const date of [start, '2026-02-30', '0000-01-01']) {
+    assert.throws(() => checkpoints(date, coverage, () => assert.fail('unexpected read')), /Incomplete or invalid/);
+  }
+  now = Date.parse(through);
+  const rows = checkpointRows();
+  assert.throws(() => checkpoints(start, env, () => rows.shift()), /Incomplete or invalid/);
+  const missing = checkpointRows();
+  missing[7] = [];
+  assert.throws(() => checkpoints(start, coverage, () => missing.shift()), /Incomplete or invalid/);
+  const run = spawnSync(process.execPath, ['scripts/sandbox-activation.mjs', '--checkpoints', '2999-01-01'], {
+    env: { ...env, PATH: '' }, encoding: 'utf8',
+  });
+  assert.equal(run.status, 1);
+  assert.equal(run.stdout, '');
+  assert.match(run.stderr, /14 full days/);
+  assert.doesNotMatch(run.stderr, /42,77|agent_/);
+});
+
 // Optional offline PostgreSQL fixture. See docs/sandbox-activation.md. PGlite
 // lives outside the project and is never loaded by the portal or the command.
 if (process.env.VERIFY_ACTIVATION_SQL === 'true') {
@@ -193,6 +267,8 @@ if (process.env.VERIFY_ACTIVATION_SQL === 'true') {
       const orders = await run(sql[1]);
       assert.equal(orders.length, 1);
       assert.deepEqual(activation({ ...inputs, accounts, orders }), { ...result, newAccounts: 3 });
+      assert.deepEqual(activation({ ...inputs, accounts, orders }, { details: true }),
+        { ...result, newAccounts: 3, linked: 1, activated24h: 1 });
     } finally {
       await db.close();
     }

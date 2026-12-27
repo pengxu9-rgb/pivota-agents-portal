@@ -3,12 +3,13 @@
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-const WEEK = 7 * 24 * 60 * 60 * 1000;
+const DAY = 24 * 60 * 60 * 1000;
+const WEEK = 7 * DAY;
 const check = ok => { if (!ok) throw new Error('Incomplete or invalid activation data'); };
 
 function day(value) {
   const ms = Date.parse(value);
-  check(Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === value);
+  check(Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === value && !value.startsWith('0000'));
   return ms;
 }
 
@@ -58,7 +59,7 @@ function searches(rows, from, until, anonymous) {
   return { times, count: seen.size };
 }
 
-export function activation({ start, end, accounts, orders, sandboxCalls, publicCalls }) {
+export function activation({ start, end, accounts, orders, sandboxCalls, publicCalls }, { details = false } = {}) {
   const from = day(start);
   const until = day(end);
   check(from < until && until + WEEK <= Date.now());
@@ -73,30 +74,40 @@ export function activation({ start, end, accounts, orders, sandboxCalls, publicC
     completed.get(agent).push(when);
   }
 
+  let linked = 0;
   let searched = 0;
   let activated = 0;
-  const linked = new Set();
+  let activated24h = 0;
+  const agents = new Set();
   for (const { signup, links } of accounts) {
     const joined = instant(signup);
     check(joined >= from && joined < until && Array.isArray(links));
+    let hasLink = false;
     let found = false;
-    let finished = false;
+    let completedAt = Infinity;
     for (const { agent, linkedAt, unlinkedAt } of links) {
-      check(!linked.has(sandboxId(agent)));
-      linked.add(agent);
+      check(!agents.has(sandboxId(agent)));
+      agents.add(agent);
       const after = Math.max(joined, instant(linkedAt));
       const before = Math.min(joined + WEEK, unlinkedAt === null ? Infinity : instant(unlinkedAt));
+      if (after >= before) continue;
+      hasLink = true;
       // Each order must follow a successful search on the very same sandbox
       // agent while its link was valid, even if the account has several apps.
       const first = (times.get(agent) ?? []).reduce((min, t) => t >= after && t < min ? t : min, before);
       if (first === before) continue;
       found = true;
-      if (completed.get(agent)?.some(t => t > first && t < before)) finished = true;
+      for (const t of completed.get(agent) ?? []) {
+        if (t > first && t < before) completedAt = Math.min(completedAt, t);
+      }
     }
+    if (hasLink) linked++;
     if (found) searched++;
-    if (finished) activated++;
+    if (completedAt < Infinity) activated++;
+    if (completedAt < joined + DAY) activated24h++;
   }
-  return { start, end, newAccounts: accounts.length, searched, activated, anonymousSearches };
+  const weekly = { start, end, newAccounts: accounts.length, searched, activated, anonymousSearches };
+  return details ? { ...weekly, linked, activated24h } : weekly;
 }
 
 const accountsSql = `
@@ -121,7 +132,7 @@ function read(command, args, input) {
   }));
 }
 
-export function collect(start, end, env, query = read) {
+export function collect(start, end, env, query = read, options) {
   const from = day(start);
   const until = day(end);
   const through = new Date(until + WEEK).toISOString().slice(0, 10);
@@ -162,14 +173,38 @@ export function collect(start, end, env, query = read) {
     orders: db(env.SANDBOX_PGSERVICE, ordersSql, through),
     sandboxCalls: logs(sandboxProject, through, '"mcp" OR "ucp_mcp"'),
     publicCalls: logs('pivota-prod', end, '"public_mcp"'),
-  });
+  }, options);
+}
+
+// Keep each signup week independent. No reads for future or immature cohorts,
+// and no partial result if a required source for any mature cohort fails.
+export function checkpoints(baseline, env, query = read) {
+  const from = day(baseline);
+  const now = Date.now();
+  const date = ms => new Date(ms).toISOString().slice(0, 10);
+  const cohorts = [];
+  for (const offset of [0, 2, 4]) {
+    const start = from + offset * WEEK;
+    if (start + 2 * WEEK > now) break;
+    cohorts.push(collect(date(start), date(start + WEEK), env, query, { details: true }));
+  }
+  check(cohorts.length > 0);
+  return { baseline, cohorts };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    console.log(JSON.stringify(collect(process.argv[2], process.argv[3], process.env)));
+    check(process.argv.length === 4);
+    const [, , first, second] = process.argv;
+    const result = first === '--checkpoints'
+      ? checkpoints(second, process.env)
+      : collect(first, second, process.env);
+    console.log(JSON.stringify(result));
   } catch {
     // Never print child stderr, query text, or any part of the source rows.
+    if (process.argv[2] === '--checkpoints') {
+      console.error('Use --checkpoints YYYY-MM-DD with a baseline at least 14 full days old (UTC).');
+    }
     console.error('Activation unavailable. Check UTC dates, coverage, exclusions and read access in docs/sandbox-activation.md.');
     process.exitCode = 1;
   }
