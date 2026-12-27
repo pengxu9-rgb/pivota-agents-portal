@@ -187,17 +187,24 @@ export function collect(start, end, env, query = read, options) {
   }, options);
 }
 
+const date = ms => new Date(ms).toISOString().slice(0, 10);
+
+// A late weekly run must still read exactly one signup week. Other mature
+// checkpoints may have different verified coverage or already be frozen.
+export function weekly(start, env, query = read) {
+  return collect(start, date(day(start) + WEEK), env, query, { details: true });
+}
+
 // Keep each signup week independent. No reads for future or immature cohorts,
 // and no partial result if a required source for any mature cohort fails.
 export function checkpoints(baseline, env, query = read) {
   const from = day(baseline);
   const now = Date.now();
-  const date = ms => new Date(ms).toISOString().slice(0, 10);
   const cohorts = [];
   for (const offset of [0, 2, 4]) {
     const start = from + offset * WEEK;
     if (start + 2 * WEEK > now) break;
-    cohorts.push(collect(date(start), date(start + WEEK), env, query, { details: true }));
+    cohorts.push(weekly(date(start), env, query));
   }
   check(cohorts.length > 0);
   return { baseline, cohorts };
@@ -207,14 +214,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     check(process.argv.length === 4);
     const [, , first, second] = process.argv;
-    const result = first === '--checkpoints'
-      ? checkpoints(second, process.env)
-      : collect(first, second, process.env);
+    let result;
+    if (first === '--week') result = weekly(second, process.env);
+    else if (first === '--checkpoints') result = checkpoints(second, process.env);
+    else result = collect(first, second, process.env);
     console.log(JSON.stringify(result));
   } catch {
     // Never print child stderr, query text, or any part of the source rows.
-    if (process.argv[2] === '--checkpoints') {
-      console.error('Use --checkpoints YYYY-MM-DD with a baseline at least 14 full days old (UTC).');
+    if (['--week', '--checkpoints'].includes(process.argv[2])) {
+      console.error('Use --week or --checkpoints with a YYYY-MM-DD start at least 14 full days old (UTC).');
     }
     console.error('Activation unavailable. Check UTC dates, coverage, exclusions and read access in docs/sandbox-activation.md.');
     process.exitCode = 1;

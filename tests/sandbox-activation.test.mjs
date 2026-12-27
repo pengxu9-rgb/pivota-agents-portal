@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import test from 'node:test';
-import { activation, checkpoints, collect } from '../scripts/sandbox-activation.mjs';
+import { activation, checkpoints, collect, weekly } from '../scripts/sandbox-activation.mjs';
 
 const start = '2026-09-01';
 const end = '2026-09-08';
@@ -201,6 +201,45 @@ function checkpointRows() {
     return [accounts, [order(1, offset + (i ? 25 : 3))], [search(1, offset + 2)], [search(0, offset + 1)]];
   });
 }
+
+test('a delayed weekly export reads only the specified cohort with all checkpoint metrics', t => {
+  t.mock.method(Date, 'now', () => Date.parse(through));
+  const rows = checkpointRows();
+  const expected = checkpoints(start, { ...env, COVERAGE_END: through }, () => rows.shift());
+  for (const [i, week] of expected.cohorts.entries()) {
+    const data = checkpointRows().slice(i * 4);
+    const coverage = { ...env, COVERAGE_START: week.start, COVERAGE_END: at((i + 1) * 14 * 24).slice(0, 10) };
+    assert.deepEqual(weekly(week.start, coverage, () => data.shift()), week);
+    assert.equal(data.length, (2 - i) * 4);
+  }
+  assert.deepEqual(expected.cohorts[0], { ...result, linked: 1, activated24h: 1 });
+});
+
+test('weekly export waits for the full window and validates dates, coverage and QA exclusions before reading', t => {
+  let now = Date.parse(env.COVERAGE_END) - 1;
+  t.mock.method(Date, 'now', () => now);
+  const noRead = () => assert.fail('unexpected read');
+  assert.throws(() => weekly(start, env, noRead), /Incomplete or invalid/);
+  now++;
+  for (const invalid of ['2026-02-29', '0000-01-01', '2026-9-1', start + 'T00:00:00Z']) {
+    assert.throws(() => weekly(invalid, env, noRead), /Incomplete or invalid/);
+  }
+  for (const extra of [{ COVERAGE_START: end }, { COVERAGE_END: end }, { QA_USER_IDS: undefined }]) {
+    assert.throws(() => weekly(start, { ...env, ...extra }, noRead), /Incomplete or invalid/);
+  }
+  const data = checkpointRows();
+  assert.deepEqual(weekly(start, env, () => data.shift()), { ...result, linked: 1, activated24h: 1 });
+});
+
+test('an unavailable weekly source produces no JSON or sensitive diagnostic output', () => {
+  const run = spawnSync(process.execPath, ['scripts/sandbox-activation.mjs', '--week', start], {
+    env: { ...env, PATH: '', PROD_PGSERVICE: 'secret-service' }, encoding: 'utf8',
+  });
+  assert.equal(run.status, 1);
+  assert.equal(run.stdout, '');
+  assert.match(run.stderr, /--week/);
+  assert.doesNotMatch(run.stderr, /secret-service|42,77|agent_/);
+});
 
 test('only mature checkpoints are read and the JSON preserves verified zeros and aggregate fields', t => {
   let now;
