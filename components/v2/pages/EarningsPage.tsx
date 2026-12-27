@@ -84,6 +84,7 @@ export default function EarningsPage() {
               <div className="pv2-step-title">Check credit separately from order status</div>
               <div className="pv2-muted">
                 MerchPaz attributes qualifying sales under active programs. A click, key or completed order alone cannot establish credit.
+                Resolve overlapping claims with Pivota and count each qualifying sale once.
                 Returns and cancellations can reverse credit. Sandbox orders earn nothing.
               </div>
             </div>

@@ -243,6 +243,7 @@ test('public guide and reference share the checkout, seller and referral decisio
   assert.match(referrals, /own product URL through AgenPaz.*MerchPaz discovery is optional.*prepare_purchase.*purchase eligibility.*get_order.*completed.*commission separately/);
   assert.match(referrals, /Pivota referral.*affiliate_url.*unchanged.*without AgenPaz checkout.*click alone earns nothing/);
   assert.match(referrals, /existing affiliate network.*does not pass.*tracking.*Pivota commission is separate.*Never open a second checkout/);
+  assert.match(referrals, /overlapping claims.*count each qualifying sale once/);
   assert.match(referrals, /Disclose.*commission.*Returns and cancellations can reverse credit/);
   assert.match(referrals, /pending credit.*return reverses.*Sandbox orders earn no commission/);
   assert.equal(new Set(guide.sections.map(section => section.id)).size, guide.sections.length);
@@ -266,7 +267,7 @@ test('signed-in earnings and sign-in distinguish eligible sales from automatic c
   assert.doesNotMatch(earnings, /Orders are credited to the agent that owns|if tracking parameters are stripped/i);
   assert.match(earnings, /commissionCoverage.*Your own product URL.*without a MerchPaz search.*private approval link unchanged/s);
   assert.match(earnings, /Pivota referral to a store.*affiliate_url.*unchanged.*No AgenPaz call is required/s);
-  assert.match(earnings, /completed order alone cannot establish credit.*Sandbox orders earn nothing/s);
+  assert.match(earnings, /completed order alone cannot establish credit.*overlapping claims.*count each qualifying sale once.*Sandbox orders earn nothing/s);
   assert.match(earnings, /only if your network referral agreement includes them.*direct AgenPaz purchases separately/s);
   assert.match(earnings, /href=\{commissionGuide\}/);
   assert.match(earnings, /href=\{partnerContact\}/);
