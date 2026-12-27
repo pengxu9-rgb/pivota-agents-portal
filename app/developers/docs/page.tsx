@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
 
 export default function DeveloperDocsPage() {
-  redirect('/docs');
+  redirect('/reference/rest');
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import PublicHeader from '@/components/portal/PublicHeader';
 import { FileText } from 'lucide-react';
 import CodePanel from '@/components/portal/CodePanel';
 import RichText from '@/components/portal/RichText';
@@ -25,19 +25,7 @@ function Text({ line }: { line: Line }) {
 export default function AgentGuide() {
   return (
     <div className="min-h-screen bg-white">
-      <header className="border-b">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-10">
-          <a href="https://pivota.cc/" className="flex items-center gap-2">
-            <span aria-hidden className="pv-logo pv-logo--gradient pv-logo--md" />
-            <span className="pv-wordmark pv-wordmark--sm">Pivota</span>
-            <span className="ml-2 hidden border-l pl-4 text-sm text-slate-600 sm:inline">Developers</span>
-          </a>
-          <div className="flex items-center gap-4 text-sm font-medium">
-            <Link href="/login" className="hover:underline">Sign in</Link>
-            <Link href="/signup" className="rounded-lg border border-[var(--portal-border-strong)] px-3 py-2 hover:bg-slate-50">Register agent</Link>
-          </div>
-        </div>
-      </header>
+      <PublicHeader current="/agents" />
       <div className="mx-auto grid max-w-6xl items-start gap-10 px-5 py-10 sm:px-10 lg:grid-cols-[13rem_1fr] lg:gap-16 lg:py-16">
         <nav aria-label="Guide sections" className="sticky top-10 hidden text-sm lg:block">
           <h2 className="mb-4 font-semibold">On this page</h2>
@@ -66,6 +54,13 @@ export default function AgentGuide() {
               <h2 className="text-2xl font-semibold tracking-tight text-slate-900">{section.title}</h2>
               {section.body.map((block, i) => {
                 if (Array.isArray(block)) return <p key={i}><Text line={block} /></p>;
+                if ('references' in block) return (
+                  <ul key={i} className="space-y-2">
+                    {block.references.map(({ label, href }) => (
+                      <li key={href}><a href={href} className="font-medium text-[var(--portal-accent)] underline decoration-indigo-200 underline-offset-4 hover:decoration-current">{label}</a></li>
+                    ))}
+                  </ul>
+                );
                 if ('command' in block) return <CodePanel key={i} code={block.command} language="bash" />;
                 if ('steps' in block) return (
                   <ol key={i} className="list-decimal space-y-4 pl-6 marker:font-semibold marker:text-[var(--portal-accent)]">

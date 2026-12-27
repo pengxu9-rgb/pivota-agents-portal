@@ -214,7 +214,7 @@ export default function WebhooksPage() {
         </>
       ) : !configured ? (
         <>
-          <PageHeader title="Webhooks" description="Pivota POSTs order updates to one HTTPS endpoint you own, so your agent hears about payments and refunds without polling." />
+          <PageHeader title="Webhooks" description="Receive signed events for supported production orders. For AgenPaz purchases, poll get_order in both sandbox and production." />
           <section className="pv2-card">
             <EmptyState
               title="No endpoint yet"

@@ -226,7 +226,7 @@ function SignupForm({ login }: { login: string }) {
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
-                href={SANDBOX_ENABLED ? "https://pivota.cc/developers/first-call" : "/docs"}
+                href="/agents#product-link"
                 target="_blank" rel="noopener noreferrer"
                 className="inline-flex flex-1 items-center justify-center rounded-2xl border border-[var(--portal-border-strong)] bg-[var(--portal-surface)] px-4 py-3 text-sm font-medium text-[var(--portal-fg-muted)] hover:bg-[var(--portal-surface-muted)] hover:text-[var(--portal-fg)]"
               >

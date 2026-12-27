@@ -45,7 +45,7 @@ export const PURCHASE_STEPS: GuideStep[] = [
   },
   {
     title: 'Follow it: `get_order`',
-    text: 'Call `get_order` with the `order_id`, waiting `poll_after_seconds` between calls, until `status` is `completed`, `failed`, `refused` or `expired`. There are no webhooks for these purchases. If `reconciliation_required` is true or `retry_allowed` is false, we are checking the order with the store: ask once every 10 minutes, keep the `order_id` with the buyer’s contact, and never start another.',
+    text: 'Call `get_order` with the `order_id`, waiting `poll_after_seconds` between calls, until `status` is `completed`, `failed`, `refused` or `expired`. AgenPaz purchases use polling in both sandbox and production. They send no webhooks. If `reconciliation_required` is true or `retry_allowed` is false, we are checking the order with the store: ask once every 10 minutes, keep the `order_id` with the buyer’s contact, and never start another.',
   },
 ];
 
@@ -174,6 +174,14 @@ const call = (name: string, args: string) => `curl -sS ${NATIVE_MCP_RESOURCE} \\
   -H "X-Agent-User-JWT: $PIVOTA_BUYER_JWT" \\
   --data '{"jsonrpc":"2.0","id":1,"method":"tools/call",
     "params":{"name":"${name}","arguments":${args}}}'`;
+
+// First public example. Only the item check is copyable here. Starting a purchase needs explicit consent.
+export const PRODUCT_LINK_CHECK = call('prepare_purchase', `{
+      "merchant_domain":"stride.example",
+      "product_url":"https://stride.example/products/retro-runner?variant=901",
+      "variant_id":"901",
+      "quantity":1,
+      "market_country":"US"}`);
 
 export const PURCHASE_EXAMPLES = {
   prepare: call('prepare_purchase', `{
