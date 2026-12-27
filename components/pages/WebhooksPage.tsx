@@ -410,7 +410,7 @@ export default function WebhooksPage() {
     <div className="min-h-screen bg-transparent">
       <PageHeader
         title="Webhook deliveries"
-        description="Configure destination, manage event subscriptions, send test events, and inspect delivery health."
+        description="Subscribe to supported production events and check delivery. For AgenPaz purchases, poll get_order in both sandbox and production."
         badge={<StatusBadge tone={webhookState.tone}>{webhookState.label}</StatusBadge>}
         meta={
           loading && !config && !configUnavailable ? (

@@ -1,4 +1,4 @@
-import { buildGuideIntroduction, buildIntegrationExamples } from '@/lib/agent-guide';
+import { buildGuideIntroduction, buildIntegrationExamples, buildPublicReferences } from '@/lib/agent-guide';
 import { DOOR_EXAMPLES, FIRST_CALL, NATIVE_MCP_RESOURCE, OAUTH_METADATA_URL, UCP_RESOURCE, agentDoors } from '@/lib/agent-doors';
 import { PORTAL_ORIGIN, purchaseGuide, starter } from '@/lib/developer-journey';
 import { GO_LIVE_ENABLED, SANDBOX_ENABLED } from '@/lib/features';
@@ -38,13 +38,19 @@ export function buildLlmsText(): string {
     '',
     buildGuideIntroduction(),
     '',
-    'This public reference covers MCP integration. No sign-in is needed to read it.',
+    buildIntegrationExamples(),
     '',
-    `- [Try catalog search without a key](${PORTAL_ORIGIN}/agents.md)`,
+    '## Public REST and webhook references',
+    '',
+    buildPublicReferences(),
+    '',
+    '## Test and register your integration',
+    '',
+    `- [Quick guide and public catalog search without a key](${PORTAL_ORIGIN}/agents.md)`,
     `- [Simulate checkout with a verified test item](${purchaseGuide})`,
     `- Sign up for a production key: ${PORTAL_ORIGIN}/signup`,
     ...(SANDBOX_ENABLED ? [`- Sandbox key and test tools (sign-in needed): ${PORTAL_ORIGIN}/sandbox`] : []),
-    `- Full docs, including REST and webhooks (sign-in needed): ${PORTAL_ORIGIN}/docs`,
+    `- Account-specific tools and documentation (sign-in needed): ${PORTAL_ORIGIN}/docs`,
     '- About Pivota and its public guides: https://pivota.cc/llms.txt',
     '',
     '## Rules',
@@ -56,7 +62,7 @@ export function buildLlmsText(): string {
     '- The store that sold the order handles returns and refunds. Pivota cannot request them. Once an order is placed, `get_order` says who to contact in `after_sales`, and names the store when it is known.',
     '- Allow at least 45 seconds for a search.',
     '',
-    '## First call with a production key',
+    '## Search the catalog with a production key',
     '',
     'Search on the native MCP door. It needs only your key.',
     '',
@@ -79,8 +85,6 @@ export function buildLlmsText(): string {
     ...EMPTY_REASONS.map((row) => `| \`${row.name}\` | ${row.meaning} | ${row.action} |`),
     '',
     ...SEARCH_ANSWER_NOTES.flatMap((note) => [`### ${note.title}`, '', note.text, '']),
-    buildIntegrationExamples(),
-    '',
     '## Endpoints',
     '',
     'Pick one MCP door and do the whole journey there. Checkout ids from one door do not work on another, or on REST.',

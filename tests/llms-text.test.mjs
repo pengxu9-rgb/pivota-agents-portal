@@ -10,7 +10,7 @@ const hooks = registerHooks({
   },
 });
 const { buildLlmsText } = await import('../lib/llms-text.ts');
-const { agentDoors, FIRST_CALL, PUBLIC_MCP_RESOURCE, PUBLIC_READ_TOOLS, UCP_AUTH, UCP_RESOURCE } = await import('../lib/agent-doors.ts');
+const { agentDoors, FIRST_CALL, NATIVE_MCP_RESOURCE, PUBLIC_MCP_RESOURCE, PUBLIC_READ_TOOLS, UCP_AUTH, UCP_RESOURCE } = await import('../lib/agent-doors.ts');
 const { EMPTY_REASONS, SEARCH_ANSWER_FIELDS, SEARCH_ANSWER_NOTES } = await import('../lib/search-answer.ts');
 const g = await import('../lib/purchase-guide.ts');
 const guide = await import('../lib/agent-guide.ts');
@@ -159,11 +159,16 @@ test('the short guide is public Markdown with canonical HTML, preserved referenc
   assert.ok(md.startsWith('# ' + guide.GUIDE_TITLE));
   for (const section of guide.sections) assert.ok(md.includes('## ' + section.title));
   assert.ok(md.includes('Last reviewed ' + guide.GUIDE_REVIEWED));
-  assert.deepEqual(sitemap(), [{ url: 'https://developer.pivota.cc/agents', lastModified: guide.GUIDE_REVIEWED }]);
+  assert.deepEqual(sitemap().map(item => item.url), [
+    'https://developer.pivota.cc/agents',
+    'https://developer.pivota.cc/reference/rest',
+    'https://developer.pivota.cc/reference/webhooks',
+  ]);
+  assert.equal(sitemap()[0].lastModified, guide.GUIDE_REVIEWED);
   const { rules, sitemap: location } = robots();
   assert.equal(location, 'https://developer.pivota.cc/sitemap.xml');
   assert.equal(rules.allow, '/');
-  for (const path of ['/agents', '/agents.md', '/llms.txt', '/developers/openapi.json', '/partner-terms/2026-12-17']) {
+  for (const path of ['/agents', '/agents.md', '/llms.txt', '/reference/rest', '/reference/webhooks', '/reference/webhooks.json', '/developers/openapi.json', '/partner-terms/2026-12-17']) {
     assert.ok(!rules.disallow.some(prefix => path.startsWith(prefix)), path);
   }
   for (const path of ['/settings', '/api-keys', '/orders', '/dashboard']) assert.ok(rules.disallow.includes(path), path);
@@ -176,9 +181,35 @@ test('the short guide is public Markdown with canonical HTML, preserved referenc
   }
 });
 
-test('the first call performs an anonymous, read-only public search with its own response shape', () => {
+test('the first example checks a merchant link before any search, OAuth or buyer action', () => {
+  assert.equal(guide.sections[0].id, 'product-link');
   const md = guide.buildAgentGuide();
-  const [first, rest] = md.split('## Which endpoint');
+  for (const [source, limit] of [[md, 16000], [text, 65536]]) {
+    assert.ok(Buffer.byteLength(source) <= limit);
+    assert.equal(source.split(g.PRODUCT_LINK_CHECK).length, 2);
+    assert.equal(source.split('```bash\n')[1].split('\n```')[0], g.PRODUCT_LINK_CHECK);
+    assert.match(source.slice(0, source.indexOf(g.PRODUCT_LINK_CHECK)), /verified sandbox item.*first-call#checkout/);
+    const positions = ['prepare_purchase', 'start_purchase', 'get_order', 'search_catalog', 'OAuth'].map(tool => source.indexOf(tool));
+    assert.ok(positions.every((position, i) => position >= 0 && (!i || position > positions[i-1])));
+  }
+  const command = g.PRODUCT_LINK_CHECK;
+  assert.equal(command.split('\n')[0].split(' ')[2], NATIVE_MCP_RESOURCE);
+  assert.match(command, /X-Agent-API-Key: \$PIVOTA_API_KEY/);
+  assert.match(command, /X-Agent-User-JWT: \$PIVOTA_BUYER_JWT/);
+  const request = JSON.parse(command.split("--data '")[1].slice(0, -1));
+  assert.equal(request.method, 'tools/call');
+  assert.deepEqual(request.params, {
+    name: 'prepare_purchase',
+    arguments: {
+      product_url: 'https://stride.example/products/retro-runner?variant=901',
+      merchant_domain: 'stride.example', variant_id: '901', quantity: 1, market_country: 'US',
+    },
+  });
+});
+
+test('the public research example remains an anonymous, read-only search with its own response shape', () => {
+  const md = guide.buildAgentGuide();
+  const [first, rest] = md.split('## What can I try without an account?')[1].split('## Which endpoint');
   const command = first.split('```bash\n')[1].split('\n```')[0];
   assert.ok(command.includes(PUBLIC_MCP_RESOURCE));
   assert.match(command, /Content-Type: application\/json/);
@@ -189,7 +220,7 @@ test('the first call performs an anonymous, read-only public search with its own
   for (const tool of PUBLIC_READ_TOOLS) assert.ok(first.includes('`' + tool + '`'), tool);
   assert.match(first, /result\.isError.*result\.structuredContent\.products/);
   assert.match(rest, /result\.content\[0\]\.text/);
-  assert.match(rest, /tools\/list.*get_offers/);
+  assert.match(md, /tools\/list.*get_offers/);
 });
 
 test('sandbox and live prerequisites, order confirmation and route-specific buyer identity stay explicit', () => {
@@ -207,15 +238,16 @@ test('sandbox and live prerequisites, order confirmation and route-specific buye
 
 test('direct product links and conditional commission appear before either setup flow', () => {
   const intro = guide.buildGuideIntroduction();
-  for (const [source, setup] of [[guide.buildAgentGuide(), '## What can I try'], [text, '- [Try catalog search']]) {
+  for (const source of [guide.buildAgentGuide(), text]) {
+    const setup = '## How can my app turn';
     assert.ok(source.indexOf(setup) > 0);
     const opening = source.slice(0, source.indexOf(setup));
     assert.ok(opening.includes(intro));
-    assert.match(opening, /own merchant product URL.*AgenPaz.*buyer approval.*outside Pivota’s catalog/);
+    assert.match(opening, /own merchant product URL.*AgenPaz.*outside Pivota’s catalog.*buyer approval/);
+    assert.match(opening, /Already use Stripe.*Keep your existing checkout.*Pilot AgenPaz.*MerchPaz.*same variant across stores/);
     assert.match(opening, /own product URLs to AgenPaz can qualify for commission in early access.*MerchPaz discovery is optional/);
     assert.match(opening, /written agreement and an active merchant program.*seller, market and purchase route.*verify.*qualifying sale/);
-    assert.match(opening, /MerchPaz manages program rules and attribution.*successful order alone does not establish commission credit/);
-    assert.match(opening, /Third-party affiliate tracking does not carry through/);
+    assert.match(opening, /don’t need a referral link/);
   }
 });
 
@@ -230,11 +262,14 @@ test('public guide and reference share the checkout, seller and referral decisio
   }
   const [checkout, offers, referrals] = examples.split('## ').slice(1);
   assert.match(checkout, /production key.*X-Agent-User-JWT/);
-  assert.match(checkout, /prepare_purchase.*ineligible.*before starting/);
+  assert.match(checkout, /prepare_purchase.*ineligible.*before starting/s);
+  assert.match(checkout, /same buyer and session.*sid/);
   assert.match(checkout, /After consent.*start_purchase.*expected_unit_price_minor.*2200.*expected_currency.*USD/);
   assert.match(checkout, /start_purchase.*variant_id.*quantity.*selection\.merchant_domain.*returned `product_url`/);
   assert.match(checkout, /consent_version.*customer_email.*shipping_address.*new `idempotency_key`/);
   assert.match(checkout, /Omit `market_country` and `payment_preference`/);
+  assert.match(checkout, /returned `consent_version` unchanged.*terms the buyer accepted/);
+  assert.match(checkout, /order_id.*read_pending.*no link.*Whenever `next_action\.action_url`.*latest link unchanged.*add a card.*get_order.*even without a link/);
   assert.match(checkout, /only the buyer.*get_order.*only on `completed`.*never.*second checkout/);
   assert.match(offers, /authorized.*tools\/list.*get_offers.*product_id.*market/);
   assert.match(offers, /fictional.*US 9.*USD 22.*USD 26/);
@@ -242,12 +277,41 @@ test('public guide and reference share the checkout, seller and referral decisio
   assert.match(referrals, /early-access program.*written agreement.*active merchant program.*production key.*does not guarantee credit/);
   assert.match(referrals, /own product URL through AgenPaz.*MerchPaz discovery is optional.*prepare_purchase.*purchase eligibility.*get_order.*completed.*commission separately/);
   assert.match(referrals, /Pivota referral.*affiliate_url.*unchanged.*without AgenPaz checkout.*click alone earns nothing/);
-  assert.match(referrals, /existing affiliate network.*does not pass.*tracking.*Pivota commission is separate.*Never open a second checkout/);
+  assert.match(referrals, /existing affiliate network.*Third-party affiliate tracking does not carry through.*Pivota commission is separate.*Never open a second checkout/);
+  assert.match(referrals, /MerchPaz manages program rules and attribution.*successful order alone does not establish commission credit/);
+  assert.match(referrals, /agreement sets your share of net commission.*attribution window.*payout.*differ/);
   assert.match(referrals, /overlapping claims.*count each qualifying sale once/);
   assert.match(referrals, /Disclose.*commission.*Returns and cancellations can reverse credit/);
   assert.match(referrals, /pending credit.*return reverses.*Sandbox orders earn no commission/);
   assert.equal(new Set(guide.sections.map(section => section.id)).size, guide.sections.length);
   for (const section of guide.sections) assert.ok(md.includes('## ' + section.title));
+});
+
+test('coverage distinguishes store connections, assisted catalog setup and individual listings from checkout', () => {
+  for (const source of [guide.buildAgentGuide(), text]) {
+    assert.match(source, /Shopify, WooCommerce, Wix and BigCommerce can connect directly/);
+    assert.match(source, /catalog setup for SHOPLINE, Shoplazza and Cafe24.*individual DHgate or Shopee listings/);
+    assert.match(source, /store, item and buyer’s market.*Marketplace URLs are unsupported/);
+    assert.doesNotMatch(source, /APAC|Asia Pacific|worldwide checkout/i);
+  }
+});
+
+test('public references direct hosted payment links to REST and both AgenPaz environments to MCP polling', () => {
+  const references = guide.buildPublicReferences();
+  for (const source of [guide.buildAgentGuide(), text]) {
+    assert.ok(source.includes(references));
+    assert.match(source, /AgenPaz sends no purchase webhooks in either sandbox or production/);
+  }
+  const docs = text.indexOf('https://developer.pivota.cc/docs');
+  assert.ok(docs > text.indexOf(references));
+  assert.match(references, /openapi\.json.*without signing in.*X-API-Key/);
+  for (const path of ['rest', 'webhooks', 'webhooks.json']) {
+    assert.ok(references.includes('<https://developer.pivota.cc/reference/' + path + '>'));
+    assert.ok(!robots().rules.disallow.some(prefix => ('/reference/' + path).startsWith(prefix)));
+  }
+  assert.match(references, /create_payment_link.*order ID over REST.*start_purchase.*MCP `get_order` in sandbox and production/);
+  assert.match(text, /AgenPaz purchases use polling in both sandbox and production.*no webhooks/);
+  assert.doesNotMatch(text, /REST and webhooks \(sign-in needed\)/);
 });
 
 test('the purchase reference separates product URL preparation, external tracking and Pivota attribution', () => {

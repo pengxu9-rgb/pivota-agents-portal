@@ -191,10 +191,10 @@ export default function WebhooksPage() {
   const subscribedOrder = ORDER_EVENT_TYPES.filter((type) => subscribed.includes(type));
   const otherSubscribed = subscribed.filter((type) => !ORDER_EVENT_TYPES.includes(type));
 
-  const ucpNotice = (
-    <Notice title="Webhooks don't fire for UCP checkouts yet">
-      Orders placed through the UCP door (<span className="pv2-mono">/ucp/mcp</span>) don't send webhooks today. Until they do, check those
-      checkouts with <span className="pv2-mono">get_checkout</span>.
+  const pollingNotice = (
+    <Notice title="When to poll for updates">
+      For AgenPaz purchases in sandbox and production, poll <span className="pv2-mono">get_order</span>.
+      For UCP checkouts, poll <span className="pv2-mono">get_checkout</span>. These flows do not send webhooks.
     </Notice>
   );
 
@@ -214,7 +214,7 @@ export default function WebhooksPage() {
         </>
       ) : !configured ? (
         <>
-          <PageHeader title="Webhooks" description="Pivota POSTs order updates to one HTTPS endpoint you own, so your agent hears about payments and refunds without polling." />
+          <PageHeader title="Webhooks" description="Receive signed events for supported production orders." />
           <section className="pv2-card">
             <EmptyState
               title="No endpoint yet"
@@ -228,7 +228,7 @@ export default function WebhooksPage() {
               Add the URL that should receive events. Each request is signed, so you can check it came from Pivota. {RETRY_COPY}
             </EmptyState>
           </section>
-          {ucpNotice}
+          {pollingNotice}
         </>
       ) : (
         <>
@@ -239,7 +239,7 @@ export default function WebhooksPage() {
                 <h1 className="pv2-h1" style={{ fontSize: 20, overflowWrap: 'anywhere' }}>{config?.destination_url}</h1>
                 {config?.enabled ? <Badge tone="ok">Enabled</Badge> : <Badge tone="neu">Disabled</Badge>}
               </div>
-              <p>Order and refund updates for your agent's checkouts.</p>
+              <p>Order and refund updates for supported production checkouts.</p>
             </div>
             <div className="pv2-actions">
               <button type="button" className="pv2-btn" onClick={() => void sendTest()} disabled={testing || !config?.enabled} title={config?.enabled ? undefined : 'Enable the endpoint to send a test event'}>
@@ -369,7 +369,7 @@ export default function WebhooksPage() {
               <div className="pv2-muted">{RETRY_COPY} Verify each request with the signing secret before trusting it.</div>
             </section>
           </div>
-          {ucpNotice}
+          {pollingNotice}
         </>
       )}
 

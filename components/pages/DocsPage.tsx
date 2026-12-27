@@ -10,7 +10,8 @@ import EmptyState from '@/components/portal/EmptyState';
 import InlineNotice from '@/components/portal/InlineNotice';
 import MetricCard from '@/components/portal/MetricCard';
 import PageHeader from '@/components/portal/PageHeader';
-import { OPEN_LINK_SUMMARY } from '@/lib/purchase-guide';
+import { verifyExample, webhookReference } from '@/lib/public-webhooks';
+import { OPEN_LINK_SUMMARY, PRODUCT_LINK_CHECK } from '@/lib/purchase-guide';
 import PurchaseGuide from '@/components/portal/PurchaseGuide';
 import SearchAnswerGuide from '@/components/portal/SearchAnswerGuide';
 import SectionHeader from '@/components/portal/SectionHeader';
@@ -22,7 +23,7 @@ import { GO_LIVE_ENABLED, SANDBOX_BROWSER_SEARCH, SANDBOX_ENABLED } from '@/lib/
 import { SANDBOX_SEARCH_CURL } from '@/lib/sandbox-search';
 import { activationRequest, offlinePreview, previewDescription, purchaseGuide, merchGuide, starter, referralDemo } from '@/lib/developer-journey';
 import { developerStandards } from '@/lib/developer-standards';
-import { DOOR_EXAMPLES, FIRST_CALL, OAUTH_METADATA_URL, UCP_AUTH, UCP_RESOURCE, NATIVE_AUTH, agentDoors } from '@/lib/agent-doors';
+import { DOOR_EXAMPLES, OAUTH_METADATA_URL, UCP_AUTH, UCP_RESOURCE, NATIVE_AUTH, agentDoors } from '@/lib/agent-doors';
 import { logError } from '@/lib/safe-log';
 
 const API_BASE = API_CONFIG.AGENT_API_V1_BASE_URL;
@@ -31,7 +32,7 @@ const REST_EXAMPLES = {
   auth: `curl ${API_BASE}/merchants \\\n  -H "X-API-Key: YOUR_API_KEY"`,
   quotePreview: `curl -X POST "${API_BASE}/quotes/preview" \\\n  -H "Content-Type: application/json" \\\n  -H "X-API-Key: YOUR_API_KEY" \\\n  -d '{\n    "merchant_id": "merch_...",\n    "items": [{ "product_id": "prod_...", "variant_id": "var_...", "quantity": 1 }]\n  }'`,
   orderCreate: `curl -X POST "${API_BASE}/orders/create" \\\n  -H "Content-Type: application/json" \\\n  -H "X-API-Key: YOUR_API_KEY" \\\n  -d '{\n    "quote_id": "q_...",\n    "merchant_id": "merch_...",\n    "customer_email": "buyer@example.com",\n    "items": [\n      {\n        "product_id": "prod_...",\n        "variant_id": "var_...",\n        "quantity": 1,\n        "unit_price": "19.99",\n        "subtotal": "19.99"\n      }\n    ],\n    "shipping_address": {\n      "name": "Alex Doe",\n      "address_line1": "123 Main St",\n      "city": "San Francisco",\n      "state": "CA",\n      "postal_code": "94105",\n      "country": "US"\n    }\n  }'`,
-  webhookVerification: `import crypto from 'crypto';\n\nexport function verifyPivotaSignature({ rawBody, timestamp, signature, secret }) {\n  const payload = \`${'${timestamp}.${rawBody}'}\`;\n  const digest = crypto\n    .createHmac('sha256', secret)\n    .update(payload, 'utf8')\n    .digest('hex');\n\n  return signature === \`v1=\${digest}\`;\n}`,
+  webhookVerification: verifyExample,
 };
 
 /**
@@ -158,15 +159,24 @@ export default function DocsPage() {
   const [integrationUnavailable, setIntegrationUnavailable] = useState(false);
 
   useEffect(() => {
+    const requestedTab = new URLSearchParams(window.location.search).get('tab');
+    if (requestedTab === 'webhooks') {
+      router.replace('/reference/webhooks');
+      return;
+    }
     const token = localStorage.getItem('agent_token');
     if (!token) {
+      if (requestedTab === 'api' || requestedTab === 'reference') {
+        router.replace('/reference/rest');
+        return;
+      }
       const sandbox = SANDBOX_ENABLED && window.location.search === '?tab=sandbox';
       router.replace(sandbox ? '/login?next=sandbox-docs' : '/login');
       return;
     }
 
     if (typeof window !== 'undefined') {
-      const tab = normalizeDocsTab(new URLSearchParams(window.location.search).get('tab'));
+      const tab = normalizeDocsTab(requestedTab);
       if (tab) {
         setSelectedTab(tab);
 
@@ -313,7 +323,7 @@ export default function DocsPage() {
           </div>
         </>}
         <InlineNotice title="Building with a coding agent?">
-          Start with the <Link href="/agents" className="font-medium underline">public agent guide</Link> to try a search without a key. For the full reference, share <a href="/llms.txt" className="font-medium underline">https://developer.pivota.cc/llms.txt</a>. Neither requires sign-in.
+          Start with <Link href="/agents#product-link" className="font-medium underline">your own product URL</Link>. Share the <Link href="/reference/rest" className="font-medium underline">REST API</Link>, <Link href="/reference/webhooks" className="font-medium underline">webhook guide</Link> or <a href="/llms.txt" className="font-medium underline">llms.txt</a> without signing in.
         </InlineNotice>
         <ConsoleTabs
           items={[
@@ -338,11 +348,11 @@ export default function DocsPage() {
                 <li><Link href="/sandbox" className="font-medium text-[var(--portal-accent)]">1. Set up your sandbox</Link>
                   <p>Save the test key when it appears. {SANDBOX_BROWSER_SEARCH && 'Select Run test search. '}For the terminal, set SANDBOX_AGENT_KEY locally.</p>
                 </li>
-                <li><a href={merchGuide} className="font-medium text-[var(--portal-accent)]">2. Compare offers with MerchPaz</a>
-                  <p>Use get_offers to compare sellers for the same item. <a className="underline" href={referralDemo}>Practice a referral</a> without generating earnings.</p>
-                </li>
-                <li><a href={purchaseGuide} className="font-medium text-[var(--portal-accent)]">3. Simulate a purchase with AgenPaz</a>
+                <li><a href={purchaseGuide} className="font-medium text-[var(--portal-accent)]">2. Simulate a purchase with AgenPaz</a>
                   <p>Choose Find test item in the sandbox. Register a test issuer, have the buyer approve and check get_order for completed.</p>
+                </li>
+                <li><a href={merchGuide} className="font-medium text-[var(--portal-accent)]">3. Compare offers with MerchPaz</a>
+                  <p>Use get_offers to compare sellers for the same item. <a className="underline" href={referralDemo}>Practice a referral</a> without generating earnings.</p>
                 </li>
                 <li><Link href="/sandbox#go-live" className="font-medium text-[var(--portal-accent)]">4. Request live access</Link>
                   <p>{GO_LIVE_ENABLED ? 'Finish the checks on the Go live page. Purchases then open on their own, with no review.' : 'Production checkout is by invitation, for approved agents and stores.'}</p>
@@ -364,15 +374,15 @@ export default function DocsPage() {
             <SurfaceCard className="p-5">
               <SectionHeader
                 title="Quickstart"
-                description="Five steps from a key to a webhook-confirmed order, on the MCP door."
+                description="Bring a merchant product URL to AgenPaz. The item can be outside the Pivota catalog."
               />
               <div className="mt-5 space-y-3">
                 {[
-                  'Create a production key and keep it on your server, out of source control.',
-                  'Make the first call on the right: search_catalog on the MCP door. It needs only your key.',
-                  'Get live offers for a product id from search with get_offers. Offers carry the price and the merchant you check out with.',
-                  'Create and complete a checkout session (create_checkout_session, then complete_checkout_session). Checkout needs a verified end user: see Agent doors → Buyer identity.',
-                  'Add a webhook endpoint for order and refund updates, and send a test event before real traffic.',
+                  'Set up a production key and a verified buyer identity. Keep credentials on your server.',
+                  'Call prepare_purchase with the merchant URL and variant. Check the returned item and price.',
+                  'Confirm the terms and delivery details with the buyer. Call start_purchase once with the returned consent_version or the version of the terms the buyer accepted. Save the order ID.',
+                  'When next_action.action_url appears, give only the buyer the latest link unchanged. Poll get_order with the same buyer and session even without a link. Respect poll_after_seconds. Only completed confirms placement.',
+                  'If the buyer still needs a seller, compare offers with MerchPaz before starting a purchase.',
                 ].map((step, index) => (
                   <div key={step} className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4">
                     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Step {index + 1}</p>
@@ -384,11 +394,11 @@ export default function DocsPage() {
 
             <SurfaceCard className="p-5">
               <SectionHeader
-                title="First call"
-                description="The same call as Home: search the catalog across merchants with your key."
+                title="Check a product URL"
+                description="Replace this fictional shoe with an eligible merchant product. This check requires a production key and buyer token. It places no order."
               />
               <div className="mt-5">
-                <CodePanel code={FIRST_CALL} language="curl" />
+                <CodePanel code={PRODUCT_LINK_CHECK} language="curl" />
               </div>
               <p className="mt-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
                 Using REST instead? <code className="rounded bg-white px-1.5 py-1 font-mono text-xs text-[var(--portal-fg)]">GET /agent/v1/merchants</code> lists the merchants integrated through the Pivota merchant portal that your key can order from over REST. Most merchants are not portal-integrated: list them with <code className="rounded bg-white px-1.5 py-1 font-mono text-xs text-[var(--portal-fg)]">GET /merchants?scope=protocol</code> (one row per merchant domain and market, with its checkout routes) and buy from them on the UCP door (Agent doors tab), not the REST order call. REST search results from those merchants carry <code className="rounded bg-white px-1.5 py-1 font-mono text-xs text-[var(--portal-fg)]">merchant_id: &quot;external_seed&quot;</code>, which the order call refuses.
@@ -546,7 +556,7 @@ export default function DocsPage() {
                   <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
                     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--portal-fg-subtle)]">Step 4 · get_order</p>
                     <p className="mt-2">
-                      Poll <InlineCode>get_order</InlineCode>, waiting <InlineCode>poll_after_seconds</InlineCode> between polls. There are no webhooks in the sandbox.
+                      Poll <InlineCode>get_order</InlineCode>, waiting <InlineCode>poll_after_seconds</InlineCode> between polls. AgenPaz purchases use polling in both sandbox and production.
                     </p>
                   </div>
                   <div className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm leading-6 text-[var(--portal-fg-muted)]">
@@ -751,7 +761,7 @@ export default function DocsPage() {
                   <CodePanel code={REST_EXAMPLES.webhookVerification} language="typescript" />
                 </div>
                 <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm text-amber-800">
-                  Pivota returns the full webhook signing secret only once, at the moment you rotate it in the developer portal. After that, the portal shows only masked last-4 values. If the full secret was not saved, rotate again to generate a new one.
+                  Save the signing secret securely when it is shown. If it is lost, rotate it in webhook settings. <Link href="/reference/webhooks#signature" className="underline">Read the public verification guide</Link>.
                 </div>
                 <div className="mt-4 rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-4 text-sm text-[var(--portal-fg-muted)]">
                   Automatic retries occur for timeouts, network errors, <code className="rounded bg-white px-1.5 py-1 font-mono text-xs text-[var(--portal-fg)]">408</code>, <code className="rounded bg-white px-1.5 py-1 font-mono text-xs text-[var(--portal-fg)]">429</code>, and <code className="rounded bg-white px-1.5 py-1 font-mono text-xs text-[var(--portal-fg)]">5xx</code> responses. Non-retryable <code className="rounded bg-white px-1.5 py-1 font-mono text-xs text-[var(--portal-fg)]">4xx</code> responses are marked failed immediately.
@@ -1072,20 +1082,10 @@ export default function DocsPage() {
         {selectedTab === 'reference' ? (
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
             <SurfaceCard className="p-5">
-              <SectionHeader title="Webhook event catalog" description="Core events prioritized for order flow and operational failure visibility." />
+              <SectionHeader title="Webhook event catalog" description="Delivery depends on your subscription and integration. For AgenPaz start_purchase in sandbox and production, poll get_order." />
               <div className="mt-5 space-y-3">
-                {[
-                  'order.created',
-                  'order.payment_attempted',
-                  'order.payment_succeeded',
-                  'order.payment_failed',
-                  'order.completed',
-                  'order.refunded',
-                  'order.cancelled',
-                  'api.rate_limited',
-                  'api.request_failed',
-                  'webhook.test',
-                ].map((eventType) => (
+                <Link href="/reference/webhooks" className="underline">Read public event definitions and examples</Link>
+                {Object.keys(webhookReference.events).map((eventType) => (
                   <div key={eventType} className="rounded-2xl border border-[var(--portal-border)] bg-[var(--portal-surface-muted)] px-4 py-3">
                     <p className="font-mono text-sm text-[var(--portal-fg)]">{eventType}</p>
                   </div>

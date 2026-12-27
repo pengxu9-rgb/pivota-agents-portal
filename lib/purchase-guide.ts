@@ -41,11 +41,11 @@ export const PURCHASE_STEPS: GuideStep[] = [
   },
   {
     title: 'Give the buyer the AgenPaz link',
-    text: 'When `next_action.action_url` is present, hand it to the buyer unchanged, including everything after `#`. Do this for every `next_action`, whatever its `kind`: the buyer may first add a card, then approve. Each `get_order` answer has a fresh link and `next_action.expires_at`; use the newest. Apps open it in an in-app browser tab, or the phone’s default browser, never an iframe or an embedded WebView: see “Opening buyer pages”. Treat the link as the buyer’s credential, and never approve for the buyer.',
+    text: 'When `next_action.action_url` is present, hand it to the buyer unchanged, including everything after `#`. Do this for every `next_action`, whatever its `kind`: the buyer may first add a card, then approve. Use the newest link and check `next_action.expires_at`. An accepted order can have `read_pending` set to true with no link yet. Keep polling the same order. Apps open it in an in-app browser tab, or the phone’s default browser, never an iframe or an embedded WebView: see “Opening buyer pages”. Treat the link as the buyer’s credential, and never approve for the buyer.',
   },
   {
     title: 'Follow it: `get_order`',
-    text: 'Call `get_order` with the `order_id`, waiting `poll_after_seconds` between calls, until `status` is `completed`, `failed`, `refused` or `expired`. There are no webhooks for these purchases. If `reconciliation_required` is true or `retry_allowed` is false, we are checking the order with the store: ask once every 10 minutes, keep the `order_id` with the buyer’s contact, and never start another.',
+    text: 'Call `get_order` with the `order_id`, waiting `poll_after_seconds` between calls, until `status` is `completed`, `failed`, `refused` or `expired`. AgenPaz purchases use polling in both sandbox and production. They send no webhooks. If `reconciliation_required` is true or `retry_allowed` is false, we are checking the order with the store: ask once every 10 minutes, keep the `order_id` with the buyer’s contact, and never start another.',
   },
 ];
 
@@ -174,6 +174,14 @@ const call = (name: string, args: string) => `curl -sS ${NATIVE_MCP_RESOURCE} \\
   -H "X-Agent-User-JWT: $PIVOTA_BUYER_JWT" \\
   --data '{"jsonrpc":"2.0","id":1,"method":"tools/call",
     "params":{"name":"${name}","arguments":${args}}}'`;
+
+// First public example. Only the item check is copyable here. Starting a purchase needs explicit consent.
+export const PRODUCT_LINK_CHECK = call('prepare_purchase', `{
+      "merchant_domain":"stride.example",
+      "product_url":"https://stride.example/products/retro-runner?variant=901",
+      "variant_id":"901",
+      "quantity":1,
+      "market_country":"US"}`);
 
 export const PURCHASE_EXAMPLES = {
   prepare: call('prepare_purchase', `{
