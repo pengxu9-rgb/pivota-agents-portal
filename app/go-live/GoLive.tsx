@@ -15,7 +15,7 @@ import s from '../sandbox/sandbox.module.css';
 const STATUS: Record<GoLiveState['status'], { label: string; text: string }> = {
   not_ready: {
     label: 'Not ready',
-    text: 'Finish the checks below. Each one updates on its own after you fix it.',
+    text: 'Finish the required checks below. Each one updates on its own after you fix it.',
   },
   live: {
     label: 'Live',
@@ -192,7 +192,7 @@ export default function GoLive() {
           <h1>Go live</h1>
           {status && <span className={s.badge}><Rocket /> {status.label}</span>}
         </div>
-        <p>Live purchases open on their own once every check passes, at any store. You never need to send store
+        <p>Live purchases open on their own once every required check passes, at any store. You never need to send store
           domains, product links or a consent version: your agent sends what each purchase needs.</p>
       </div>
       <button className={s.link} aria-label="Refresh go-live status" disabled={busy} onClick={() => void load()}>
@@ -207,7 +207,7 @@ export default function GoLive() {
           <span className={c.passed ? s.complete : s.number}>{c.passed ? <Check aria-label="Done" /> : i + 1}</span>
           <div className={s.stack}>
             <h2>{TITLE[c.name]}</h2>
-            {c.passed ? <p>Done.</p> : <>
+            {c.waived ? <p>Not required for this agent.</p> : c.passed ? <p>Done.</p> : <>
               <p>{REASON[c.reason] ?? REASON.check_failed}</p>
               {c.fix === 'partner_terms'
                 ? <a className={s.button} href={FIX[c.fix].href}>Read the partner terms <ArrowRight /></a>
