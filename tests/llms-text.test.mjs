@@ -11,7 +11,10 @@ const hooks = registerHooks({
 });
 const { buildLlmsText } = await import('../lib/llms-text.ts');
 const { agentDoors, FIRST_CALL, NATIVE_MCP_RESOURCE, PUBLIC_MCP_RESOURCE, PUBLIC_READ_TOOLS, UCP_AUTH, UCP_RESOURCE } = await import('../lib/agent-doors.ts');
-const { EMPTY_REASONS, SEARCH_ANSWER_FIELDS, SEARCH_ANSWER_NOTES } = await import('../lib/search-answer.ts');
+const {
+  EMPTY_REASONS, OFFERS_ANSWER_FIELDS, OFFERS_EXAMPLE_CURL, OFFERS_INPUT_FIELDS, OFFERS_NOTES, OFFERS_SIGNAL_FIELDS, OFFERS_WHERE,
+  SEARCH_ANSWER_FIELDS, SEARCH_ANSWER_NOTES,
+} = await import('../lib/search-answer.ts');
 const g = await import('../lib/purchase-guide.ts');
 const guide = await import('../lib/agent-guide.ts');
 const { GET } = await import('../app/agents.md/route.ts');
@@ -335,4 +338,28 @@ test('signed-in earnings and sign-in distinguish eligible sales from automatic c
   assert.match(earnings, /only if your network referral agreement includes them.*direct AgenPaz purchases separately/s);
   assert.match(earnings, /href=\{commissionGuide\}/);
   assert.match(earnings, /href=\{partnerContact\}/);
+});
+
+test('get_offers partner lookup, price verification and optional product-URL helpers are documented cleanly', () => {
+  assert.ok(text.includes(OFFERS_WHERE));
+  assert.ok(text.includes(OFFERS_EXAMPLE_CURL));
+  assert.ok(text.includes(OFFERS_SIGNAL_FIELDS));
+  for (const row of [...OFFERS_INPUT_FIELDS, ...OFFERS_ANSWER_FIELDS]) {
+    assert.ok(text.includes(row.name) && text.includes(row.meaning), row.name);
+  }
+  for (const note of OFFERS_NOTES) assert.ok(text.includes(note.title) && text.includes(note.text), note.title);
+  const request = JSON.parse(OFFERS_EXAMPLE_CURL.split("--data '")[1].slice(0, -1));
+  assert.equal(request.method, 'tools/call');
+  assert.deepEqual(request.params, {
+    name: 'get_offers',
+    arguments: {
+      product_url: 'https://stride.example/products/retro-runner?variant=901',
+      market: 'US',
+    },
+  });
+  assert.match(guide.buildAgentGuide(), /gtin.*product_url.*price_is_informational.*prepare_purchase/);
+  assert.match(text, /metadata\.reason.*gtin_invalid.*product_url_invalid/);
+  assert.match(text, /execution_spec\.variant_id/);
+  assert.doesNotMatch(text, /without a buyer token or opening a purchase|live_quote_required/);
+  assert.match(text, /read_storefront_product.*create_product_selection.*buyer_url.*purchase_id/);
 });

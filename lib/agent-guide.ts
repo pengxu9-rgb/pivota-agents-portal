@@ -8,7 +8,7 @@ import { SANDBOX_MCP_RESOURCE, SANDBOX_EXAMPLES_URL } from '@/lib/sandbox-search
 // Public, static content for /agents and /agents.md. No account data or personalized links.
 export const GUIDE_URL = PORTAL_ORIGIN + '/agents';
 export const GUIDE_TITLE = 'Connect an AI shopping agent to Pivota';
-export const GUIDE_REVIEWED = '2026-12-27';
+export const GUIDE_REVIEWED = '2026-12-30';
 export const GUIDE_TAGLINE = 'Making the web shoppable for AI agents.';
 export const GUIDE_DESCRIPTION = 'Bring your own product URL to AgenPaz for buyer-approved checkout, compare offers with MerchPaz and learn which sales can earn your app a commission.';
 
@@ -60,7 +60,7 @@ const examples: Section[] = [
   {
     id: 'offers', label: 'Compare offers', title: 'How do I compare sellers for the same item?',
     body: [
-      ['Use MerchPaz with an authorized sandbox or production key. Check `tools/list` for `get_offers`, then call `search_catalog` on that endpoint and ', link('compare offers', merchGuide + '#api'), ' with the returned `product_id` and market. If the tool is missing, ', link('ask about access', 'https://pivota.cc/#contact'), ' without sharing your key.'],
+      ['Use MerchPaz with an authorized sandbox or production key. Check `tools/list` for `get_offers`, then call `search_catalog` on that endpoint and ', link('compare offers', merchGuide + '#api'), ' with the returned `product_id` and market. When `tools/list` exposes `gtin` or `product_url` on `get_offers`, you can also compare stores directly from a GS1 barcode or a merchant product page URL with an explicit two-letter `market` (confirm any `price_is_informational` offer via `prepare_purchase` before quoting a checkout total). If the tool is missing, ', link('ask about access', 'https://pivota.cc/#contact'), ' without sharing your key.'],
       ['In the fictional Retro Runner example, both stores have Orange / Cream in US 9. Stride Supply offers USD 22 with delivery in four days. City Sport offers USD 26 in two days. The first saves USD 4 before shipping and tax. The second suits a buyer who needs the shoes in three days.'],
       ['Recheck the variant, stock and price with `get_product` for the chosen seller. If size 9 sells out at one store, only one offer matches. Use `get_alternatives` for a different shoe, such as the fictional Sprint Lite at USD 19.'],
       ['Merchants around the world use different ', link('store platforms', 'https://pivota.cc/merchants'), '. Stores on Shopify, WooCommerce, Wix and BigCommerce can connect directly. Ask Pivota about catalog setup for SHOPLINE, Shoplazza and Cafe24, and about individual DHgate or Shopee listings. Checkout depends on the store, item and buyer’s market. AgenPaz needs a merchant product page. Marketplace URLs are unsupported.'],
