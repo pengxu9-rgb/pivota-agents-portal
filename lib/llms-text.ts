@@ -7,7 +7,10 @@ import {
   PURCHASE_EXAMPLES, PURCHASE_INTRO, PURCHASE_STEPS, REFUSAL_CAUSES, SANDBOX_PURCHASE, TOKEN_EXAMPLE, TOKEN_RULES,
 } from '@/lib/purchase-guide';
 import { SANDBOX_ITEM_CURL, SANDBOX_SEARCH_CURL } from '@/lib/sandbox-search';
-import { EMPTY_REASONS, PRODUCT_FIELDS, SEARCH_ANSWER_FIELDS, SEARCH_ANSWER_NOTES, SEARCH_ANSWER_WHERE } from '@/lib/search-answer';
+import {
+  EMPTY_REASONS, OFFERS_ANSWER_FIELDS, OFFERS_EXAMPLE_CURL, OFFERS_INPUT_FIELDS, OFFERS_NOTES, OFFERS_SIGNAL_FIELDS, OFFERS_WHERE,
+  PRODUCT_FIELDS, SEARCH_ANSWER_FIELDS, SEARCH_ANSWER_NOTES, SEARCH_ANSWER_WHERE,
+} from '@/lib/search-answer';
 
 /**
  * /llms.txt: the integration docs as plain text, for a developer's own agent. The Docs page needs a sign-in and shows
@@ -85,6 +88,23 @@ export function buildLlmsText(): string {
     ...EMPTY_REASONS.map((row) => `| \`${row.name}\` | ${row.meaning} | ${row.action} |`),
     '',
     ...SEARCH_ANSWER_NOTES.flatMap((note) => [`### ${note.title}`, '', note.text, '']),
+    '## Compare cross-store offers with get_offers',
+    '',
+    OFFERS_WHERE,
+    '',
+    code(OFFERS_EXAMPLE_CURL),
+    '',
+    '### Inputs',
+    '',
+    ...terms(OFFERS_INPUT_FIELDS),
+    '',
+    '### Answer fields',
+    '',
+    ...terms(OFFERS_ANSWER_FIELDS),
+    '',
+    OFFERS_SIGNAL_FIELDS,
+    '',
+    ...OFFERS_NOTES.flatMap((note) => [`### ${note.title}`, '', note.text, '']),
     '## Endpoints',
     '',
     'Pick one MCP door and do the whole journey there. Checkout ids from one door do not work on another, or on REST.',

@@ -101,6 +101,7 @@ export const PRODUCT_URL_RULES: string[] = [
   'Shopify product pages work in every market above. Some other US stores work too, one unit at a time.',
   '`quantity` is 1 to 10. Items we have not seen before can be bought one at a time.',
   'No email or address yet? If `tools/list` shows `collect_shipping`, send `collect_shipping: true` and leave out `customer_email` and `shipping_address`. The buyer enters them on the AgenPaz page. This is for US product URLs, and is not in the sandbox.',
+  'Optional product-URL helpers (when listed in `tools/list` for your key): `read_storefront_product` reads a public product page’s observed options, price and stock without a buyer token or opening a purchase (always call `prepare_purchase` separately before requesting buyer approval). `create_product_selection` takes `product_url`, `client_reference` and `market_country` (`US`) with a buyer token and returns a `buyer_url` where the buyer chooses the option and continues to checkout on Pivota’s page; once `status` is `started`, follow `purchase_id` with `get_order`.',
 ];
 
 export const ORDER_STATES: { name: string; meaning: string }[] = [
