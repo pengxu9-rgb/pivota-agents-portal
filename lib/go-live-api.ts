@@ -3,7 +3,7 @@ import { legalName } from './partner-terms-markdown';
 
 // GET /agents/{agent_id}/go-live (pivota-backend routes/agent_go_live.py): where the agent stands on live
 // purchases. The page only reads it; the backend's periodic check fills it and approves the agent itself once every
-// check passes (no hand review). A live agent starts with daily limits that lift after enough completed purchases.
+// required check passes (no hand review). A live agent starts with daily limits that lift after enough completed purchases.
 
 export type GoLiveStatus = 'not_ready' | 'live' | 'paused';
 export type GoLiveCheckName =
@@ -13,6 +13,7 @@ export type GoLiveFix = 'api_keys' | 'buyer_identity' | 'sandbox' | 'partner_ter
 export type GoLiveCheck = {
   name: GoLiveCheckName;
   passed: boolean;
+  waived?: true;
   reason: string;
   fix: GoLiveFix;
   checked_at: string | null;
@@ -87,12 +88,19 @@ export function parseGoLive(data: unknown): GoLive {
   check(Array.isArray(checks) && checks.length === CHECKS.length);
   const rows = checks.map((row: unknown, i): GoLiveCheck => {
     check(row && typeof row === 'object');
-    const { name, passed, reason, fix, checked_at: at } = row as Record<string, unknown>;
+    const { name, passed, reason, fix, waived, checked_at: at } = row as Record<string, unknown>;
     check(name === CHECKS[i] && typeof passed === 'boolean' && typeof reason === 'string' && REASONS.has(reason));
     check(passed === (reason === 'ok'));
     check(typeof fix === 'string' && FIXES.has(fix as GoLiveFix) && timestamp(at));
-    return { name: name as GoLiveCheckName, passed, reason, fix: fix as GoLiveFix, checked_at: at };
+    const result: GoLiveCheck = { name: name as GoLiveCheckName, passed, reason, fix: fix as GoLiveFix, checked_at: at };
+    if (waived !== undefined) {
+      check(waived === true && (name === 'sandbox_issuer' || name === 'sandbox_purchase_completed') &&
+        fix === 'sandbox' && !passed && reason === 'not_checked_yet' && at === null);
+      result.waived = true;
+    }
+    return result;
   });
+  check(rows[2].waived === rows[3].waived);
   const limits = parseLimits(starter_limits);
   check(limits === null || status === 'live');
   return { status: status as GoLiveStatus, checked_at, next_check_within_minutes, checks: rows, starter_limits: limits };

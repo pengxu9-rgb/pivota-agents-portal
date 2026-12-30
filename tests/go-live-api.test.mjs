@@ -69,6 +69,26 @@ test('every answer the backend produces parses, in the backend order', async t =
   assert.equal((await fetchGoLive('agent_portal_app_1', 'fixture')).status, 'live');
 });
 
+test('only the two unchecked sandbox steps can be waived together, independently of live status', () => {
+  const payload = structuredClone(backend.terms_missing);
+  const waive = c => ({ ...c, waived: true, passed: false, reason: 'not_checked_yet', checked_at: null });
+  payload.checks = payload.checks.map(c => c.fix === 'sandbox' ? waive(c) : c);
+  const result = parseGoLive(payload);
+  assert.equal(result.status, 'not_ready');
+  assert.deepEqual(result.checks.filter(c => c.waived).map(c => c.name), ['sandbox_issuer', 'sandbox_purchase_completed']);
+  assert.deepEqual(result.checks.filter(c => !c.passed && !c.waived).map(c => c.name), ['owner_terms_accepted']);
+  assert.equal(parseGoLive({ ...payload, status: 'live', checks: [...payload.checks.slice(0, 4), backend.live.checks[4]] }).status, 'live');
+  for (const [index, change] of [
+    [0, waive], [1, waive], [4, waive], [2, c => ({ ...c, waived: undefined })],
+    [2, c => ({ ...c, waived: 'true' })], [3, c => ({ ...c, passed: true, reason: 'ok' })],
+    [3, c => ({ ...c, reason: 'sandbox_unavailable' })], [2, c => ({ ...c, checked_at: backend.live.checked_at })],
+  ]) {
+    const bad = structuredClone(payload);
+    bad.checks[index] = change(bad.checks[index]);
+    assert.throws(() => parseGoLive(bad), e => e.code === 'bad_response');
+  }
+});
+
 test('every reason code the backend can record parses (its own list, migration 333)', () => {
   assert.ok(backend._reasons.includes('no_owner'));
   const owner_left = parseGoLive(backend.owner_left);
