@@ -358,5 +358,8 @@ test('get_offers partner lookup, price verification and optional product-URL hel
     },
   });
   assert.match(guide.buildAgentGuide(), /gtin.*product_url.*price_is_informational.*prepare_purchase/);
+  assert.match(text, /metadata\.reason.*gtin_invalid.*product_url_invalid/);
+  assert.match(text, /execution_spec\.variant_id/);
+  assert.doesNotMatch(text, /without a buyer token or opening a purchase|live_quote_required/);
   assert.match(text, /read_storefront_product.*create_product_selection.*buyer_url.*purchase_id/);
 });

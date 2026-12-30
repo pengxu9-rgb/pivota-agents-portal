@@ -11,7 +11,7 @@ const BOX = 'min-w-0 rounded-2xl border border-[var(--portal-border)] bg-[var(--
 
 export default function SearchAnswerGuide() {
   return (
-    <>
+    <div className="space-y-6">
       <SurfaceCard className="p-5">
         <SectionHeader title="Read the search answer" description="What search_catalog returns on the native MCP door, and what to do when it is empty." />
         <div className="mt-5 text-sm leading-6 text-[var(--portal-fg-muted)]"><Rich text={SEARCH_ANSWER_WHERE} /></div>
@@ -75,6 +75,6 @@ export default function SearchAnswerGuide() {
           ))}
         </dl>
       </SurfaceCard>
-    </>
+    </div>
   );
 }
